@@ -53,7 +53,7 @@ class Product(models.Model):
 class Order(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
-    # type = models.CharField()
+    type = models.CharField()
     delivery_address = models.CharField(max_length=100)
     total_price = models.FloatField(default=0)
 
@@ -75,4 +75,4 @@ class OrderItem(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f'Order: {self.order.id} - User: {self.order.user.first_name}'
+        return f'Order: {self.order.id} - User: {self.order.user.full_name}'

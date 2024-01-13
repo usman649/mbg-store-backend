@@ -1,12 +1,20 @@
-from django.contrib.auth.models import AbstractUser, AbstractBaseUser
+import uuid
+
 from django.db import models
+
 from .utils import validate_uz_number
+
+GENDER_CHOICES = (
+    ('M', 'Male'),
+    ('F', 'Female')
+)
 
 
 class User(models.Model):
     phone_number = models.CharField(max_length=14, verbose_name=[validate_uz_number])
-    first_name = models.CharField(max_length=100)
-    last_name = models.CharField(max_length=100)
+    full_name = models.CharField(max_length=100, null=False, blank=True)
+    gender = models.CharField(max_length=1, choices=GENDER_CHOICES, default='M')
+    birth_date = models.DateField(null=True, blank=True)
 
     password = models.CharField(max_length=150)
 
@@ -17,4 +25,16 @@ class User(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return self.first_name
+        return self.full_name
+
+
+class OTP(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    otp_code = models.CharField(max_length=8)
+    otp_key = models.CharField(default=uuid.uuid4, max_length=200)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(blank=True, null=True)
+
+    def __str__(self):
+        return self.user.phone_number
