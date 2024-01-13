@@ -44,7 +44,7 @@ schema_view = get_schema_view(
 urlpatterns = [
     path('admin/', admin.site.urls),
     # path('api/v1/', include('apps.store.urls')),
-    # path('api/v1/auth/', include('apps.authentication.urls')),
+    path('api/v1/auth/', include('apps.authentication.urls')),
 
     path('api/v1/auth/token/refresh/', TokenRefreshView.as_view()),
     path('api/v1/auth/token/verify/', TokenVerifyView.as_view()),
