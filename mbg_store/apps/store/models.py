@@ -8,6 +8,11 @@ ORDER_STATUS_CHOICES = (
     (3, "CANCELLED")
 )
 
+ORDER_TYPE_CHOICES = (
+    ('D', 'DELIVERY'),
+    ('T', 'TAKE_AWAY')
+)
+
 
 class Store(models.Model):
     legal_name = models.CharField(max_length=100)
@@ -53,7 +58,7 @@ class Product(models.Model):
 class Order(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
-    type = models.CharField()
+    type = models.CharField(max_length=10, choices=ORDER_TYPE_CHOICES, default='D')
     delivery_address = models.CharField(max_length=100)
     total_price = models.FloatField(default=0)
 

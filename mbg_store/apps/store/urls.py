@@ -1,0 +1,46 @@
+# from django.urls import path
+# 
+# urlpatterns = [
+#
+#     """
+#     # auth
+#     /auth/user/register
+#     /auth/user/login
+#     /auth/user/reset
+#     /auth/user/:id
+#     /auth/user/:id
+#     /auth/user/:id
+#
+#     # store
+#     /store/products/page
+#     /store/products/filter
+#     /store/products/search
+#     /store/products/:id
+#     /store/products/rate
+#     /store
+#     /store/:id
+#
+#     #order
+#     /order/create
+#     /order/:user_id
+#     /order/:id
+#     /order/:id
+#
+#
+#     """,
+#     path('profile/', ({'post': 'create'})),
+#
+#     path('profile/verify/', ({'post': 'otp_code_verify'})),
+#
+#     path('profile/<int:pk>/', ({'get': 'retrieve'})),
+#     path('profile/<int:pk>/', ({'patch': 'update'})),
+#
+#     path('profile/<int:pk>/', ({'delete': 'delete'})),
+#
+#     path('order/', ({'post': 'create'})),
+#     path('order/<int:profile_id>', ({'get': 'all_orders'})),
+#     path('order/<int:id>/', ({'get': 'retrieve'})),
+#     path('order/<int:id>/', ({'delete': 'delete'})),
+#
+#     path('search/', ({'get': 'search'}))
+# ]
