@@ -22,7 +22,6 @@ from drf_yasg import openapi
 from drf_yasg.views import get_schema_view
 from rest_framework import permissions
 from rest_framework_simplejwt.views import TokenRefreshView, TokenVerifyView, TokenObtainPairView
-
 from django.conf import settings
 
 admin.site.site_header = 'MBG Store Admin'
@@ -44,8 +43,8 @@ schema_view = get_schema_view(
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('api/v1/', include('apps.store.urls')),
-    path('api/v1/auth/', include('apps.authentication.urls')),
+    # path('api/v1/', include('apps.store.urls')),
+    # path('api/v1/auth/', include('apps.authentication.urls')),
 
     path('api/v1/auth/token/refresh/', TokenRefreshView.as_view()),
     path('api/v1/auth/token/verify/', TokenVerifyView.as_view()),

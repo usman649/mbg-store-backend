@@ -1,7 +1,5 @@
 from django.db import models
-# from apps.authentication.models import User
-
-# Create your models here.
+from apps.authentication.models import User
 
 
 ORDER_STATUS_CHOICES = (

@@ -39,10 +39,10 @@ INSTALLED_APPS = [
     'rest_framework',
     'drf_yasg',
     'rest_framework_simplejwt',
-    'apps'
+    # 'apps'
 
     # 'apps.store',
-    # 'apps.authentication',
+    'apps.authentication',
 
 ]
 
@@ -129,7 +129,6 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-AUTH_USER_MODEL = 'mbg_store.apps.authentication.User'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (

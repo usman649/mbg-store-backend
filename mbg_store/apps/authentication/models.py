@@ -1,12 +1,9 @@
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, AbstractBaseUser
 from django.db import models
 from .utils import validate_uz_number
 
 
-# Create your models here.
-
-
-class User(AbstractUser):
+class User(models.Model):
     phone = models.CharField(max_length=14, verbose_name=[validate_uz_number])
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
