@@ -4,9 +4,10 @@ from .utils import validate_uz_number
 
 
 class User(models.Model):
-    phone = models.CharField(max_length=14, verbose_name=[validate_uz_number])
+    phone_number = models.CharField(max_length=14, verbose_name=[validate_uz_number])
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
+
     password = models.CharField(max_length=150)
 
     is_active = models.BooleanField(default=True)
