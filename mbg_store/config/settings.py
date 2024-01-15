@@ -147,3 +147,7 @@ TELEGRAM_CHANNEL_ID = "-1002126509053"
 TELEGRAM_API_URL = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHANNEL_ID}&text="
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# settings.py
+
+# ROOT_URLCONF = 'apps.authentication.urls'
