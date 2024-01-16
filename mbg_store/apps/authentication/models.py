@@ -11,7 +11,7 @@ GENDER_CHOICES = (
 
 
 class User(models.Model):
-    phone_number = models.CharField(max_length=14, verbose_name=[validate_uz_number])
+    phone_number = models.CharField(max_length=14, validators=[validate_uz_number], unique=True)
     full_name = models.CharField(max_length=100, null=False, blank=True)
     gender = models.CharField(max_length=1, choices=GENDER_CHOICES, default='M', null=True, blank=True)
     birth_date = models.DateField(null=True, blank=True)
