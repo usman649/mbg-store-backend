@@ -18,4 +18,4 @@ class UserCreateSerializer(serializers.ModelSerializer):
 class UserGetSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['id', 'phone_number', 'full_name', 'gender', 'birth_date', 'is_active', 'is_verified']
+        fields = ['id', 'phone_number', 'full_name', 'gender', 'birth_date']
