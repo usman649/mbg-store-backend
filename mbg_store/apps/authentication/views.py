@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.contrib.auth.hashers import check_password
 from django.utils import timezone
+from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
 from rest_framework.response import Response
@@ -15,10 +16,13 @@ from .utils import send_notify_telegram
 
 
 class UserViewSet(ViewSet):
+
+    # ---------------------------------------------- CREATE USER -------------------------------------------------------
     @swagger_auto_schema(
         operation_description="Create User",
         request_body=UserCreateSerializer,
-        responses={201: UserCreateSerializer()},
+        responses={201: UserGetSerializer()},
+        tags=['User Authentication']
     )
     def create(self, request):
         data = request.data
@@ -33,7 +37,8 @@ class UserViewSet(ViewSet):
             otp.expires_at = otp.created_at + timedelta(minutes=3)
             otp.save()
             message = (
-                f' Project: MBG \nuser: {user.id} \nphone_number: {user.phone_number}\ncode: {otp_code} \notp_key: {otp.otp_key} '
+                f' Project: MBG \nuser: {user.id} \nphone_number: {user.phone_number}\ncode: {otp_code} '
+                f'\notp_key: {otp.otp_key} '
                 f'\nexpires: {otp.expires_at}')
             send_notify_telegram(message=message)
             return Response({'result': {"otp_key": otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
@@ -41,6 +46,21 @@ class UserViewSet(ViewSet):
             return Response({'result': "", 'error': serializer.errors, 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
 
+    # ---------------------------------------------- USER VERIFY -------------------------------------------------------
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'otp_key': openapi.Schema(type=openapi.TYPE_STRING,
+                                          description='OTP key received during user creation'),
+                'otp_code': openapi.Schema(type=openapi.TYPE_STRING,
+                                           description='OTP code received during user creation'),
+            },
+            required=['otp_key', 'otp_code'],
+        ),
+        responses={200: openapi.Response('User verified')},
+        tags=['User Authentication']
+    )
     def verify_token(self, request):
         data = request.data
         otp_code = data.get('otp_code')
@@ -72,12 +92,28 @@ class UserViewSet(ViewSet):
                 send_notify_telegram(message=message)
                 return Response({'result': 'User verified', 'ok': True}, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={'phone_number': openapi.Schema(type=openapi.TYPE_STRING, description='User phone number'),
+                        'password': openapi.Schema(type=openapi.TYPE_STRING, description='User password'), },
+            required=['phone_number', 'password'],
+        ),
+        responses={200: openapi.Response(description='Successful login',
+                                         schema=openapi.Schema(type=openapi.TYPE_OBJECT, properties={
+                                             'access_token': openapi.Schema(type=openapi.TYPE_STRING,
+                                                                            description='access token'),
+                                             'refresh_token': openapi.Schema(type=openapi.TYPE_STRING,
+                                                                             description='refresh token')}))},
+        tags=['User Authentication'])
+    # ---------------------------------------------- USER LOGIN -------------------------------------------------------
     def login(self, request):
         data = request.data
         password = data.get('password')
         phone_number = data.get('phone_number')
         if phone_number is None or password is None:
-            return Response({'result': '', 'errors': 'Invalid data', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'result': '', 'errors': 'Invalid data', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
         user = User.objects.filter(phone_number=phone_number).first()
         if not user:
             return Response({'result': '', 'error': 'User does not exist', 'ok': False},
@@ -94,14 +130,29 @@ class UserViewSet(ViewSet):
         return Response({'result': {'access_token': access_token, 'refresh_token': str(refresh)}, 'ok': True},
                         status=status.HTTP_200_OK)
 
-    def resend_code(self, request):
+    # ---------------------------------------------- RESEND CODE -------------------------------------------------------
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'otp_key': openapi.Schema(type=openapi.TYPE_STRING,
+                                          description='OTP key received during user creation'),
+            },
+            required=['otp_key'],
+        ),
+        responses={200: openapi.Response(description='New otp_key and otp_code resend')},
+        tags=['User Authentication']
+    )
+    def resend(self, request):
         data = request.data
         key = data.get('otp_key')
         if key is None:
-            return Response({'result': '', 'error': 'Invalid data', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'result': '', 'error': 'Invalid data', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
         old_otp = OTP.objects.filter(otp_key=key).first()
         if not old_otp:
-            return Response({'result': '', 'error': 'Invalid otp_key', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'result': '', 'error': 'Invalid otp_key', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
         elif old_otp.expires_at > timezone.now():
             return Response(
                 {'result': '', 'error': 'A verification code has been sent and has not expired', 'ok': False},
@@ -112,11 +163,17 @@ class UserViewSet(ViewSet):
             new_otp.expires_at = new_otp.created_at + timedelta(minutes=3)
             new_otp.save()
             message = (
-                f' Project: MBG \nuser: {old_otp.user.id} \nphone_number: {old_otp.user.phone_number}\ncode: {otp_code} \notp_key: {new_otp.otp_key} '
+                f' Project: MBG \nuser: {old_otp.user.id} \nphone_number: {old_otp.user.phone_number}'
+                f'\ncode: {otp_code} \notp_key: {new_otp.otp_key} '
                 f'\nexpires: {new_otp.expires_at}')
             send_notify_telegram(message=message)
             return Response({'result': {"otp_key": new_otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
 
+    # ---------------------------------------------- AUTH ME -----------------------------------------------------------
+    @swagger_auto_schema(
+        responses={200: UserGetSerializer()},
+        tags=['User Authentication']
+    )
     def auth_me(self, request):
         user = request.user
         if user.is_authenticated:

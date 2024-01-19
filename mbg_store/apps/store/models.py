@@ -94,7 +94,6 @@ class OrderItem(models.Model):
     def __str__(self):
         return f'Order: {self.order.id} - User: {self.order.user.full_name}'
 
-
     class Meta:
         verbose_name = "OrderItem"
         verbose_name_plural = "OrderItems"

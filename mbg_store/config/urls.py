@@ -47,8 +47,8 @@ urlpatterns = [
     path('api/v1/auth/', include('apps.authentication.urls')),
 
     path('api/v1/auth/token/refresh/', TokenRefreshView.as_view()),
-    path('api/v1/auth/token/verify/', TokenVerifyView.as_view()),
-    path('api/v1/auth/token/', TokenObtainPairView.as_view()),
+    # path('api/v1/auth/token/verify/', TokenVerifyView.as_view()),
+    # path('api/v1/auth/token/', TokenObtainPairView.as_view()),
 
     re_path(r'static/(?P<path>.*)$', serve, {'document_root': settings.STATIC_ROOT}),
     re_path(r'media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
