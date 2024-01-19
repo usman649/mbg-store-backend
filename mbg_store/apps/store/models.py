@@ -32,6 +32,10 @@ class Store(models.Model):
     def __str__(self):
         return self.legal_name
 
+    class Meta:
+        verbose_name = "Store"
+        verbose_name_plural = "Stores"
+
 
 class Product(models.Model):
     store = models.ForeignKey(Store, on_delete=models.CASCADE)
@@ -54,6 +58,10 @@ class Product(models.Model):
     def __str__(self):
         return self.name
 
+    class Meta:
+        verbose_name = "Product"
+        verbose_name_plural = "Products"
+
 
 class Order(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -70,6 +78,10 @@ class Order(models.Model):
     def __str__(self):
         return self.user.full_name
 
+    class Meta:
+        verbose_name = "Order"
+        verbose_name_plural = "Orders"
+
 
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
@@ -81,3 +93,8 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f'Order: {self.order.id} - User: {self.order.user.full_name}'
+
+
+    class Meta:
+        verbose_name = "OrderItem"
+        verbose_name_plural = "OrderItems"

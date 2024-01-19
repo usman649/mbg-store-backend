@@ -6,15 +6,12 @@ from django.utils import timezone
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
 from rest_framework.response import Response
-from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import OTP, User
 from .serializers import UserCreateSerializer, UserGetSerializer
 from .utils import send_notify_telegram
-from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
-
-from rest_framework.permissions import IsAuthenticated
 
 
 class UserViewSet(ViewSet):
@@ -25,6 +22,9 @@ class UserViewSet(ViewSet):
     )
     def create(self, request):
         data = request.data
+        phone_number = User.objects.filter(phone_number=data['phone_number'], is_verified=False).first()
+        if phone_number:
+            phone_number.delete()
         serializer = UserCreateSerializer(data=data)
         if serializer.is_valid():
             user = serializer.save()
@@ -99,7 +99,7 @@ class UserViewSet(ViewSet):
         key = data.get('otp_key')
         if key is None:
             return Response({'result': '', 'error': 'Invalid data', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
-        old_otp = OTP.objects.get(otp_key=key)
+        old_otp = OTP.objects.filter(otp_key=key).first()
         if not old_otp:
             return Response({'result': '', 'error': 'Invalid otp_key', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
         elif old_otp.expires_at > timezone.now():
@@ -124,7 +124,7 @@ class UserViewSet(ViewSet):
             if not user:
                 return Response({'result': '', 'error': 'Invalid access_token ', 'ok': False},
                                 status=status.HTTP_401_UNAUTHORIZED)
-            print(user)
+
             return Response({'result': UserGetSerializer(user).data, 'ok': True}, status=status.HTTP_200_OK)
         else:
             return Response({'result': '', 'error': 'User not authenticated', 'ok': False},
