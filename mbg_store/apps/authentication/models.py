@@ -27,6 +27,13 @@ class User(models.Model):
     def __str__(self):
         return f'{self.id}'
 
+    @property
+    def is_authenticated(self):
+        if User.objects.filter(id=self.id).exists():
+            return True
+        else:
+            return False
+
 
 class OTP(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
