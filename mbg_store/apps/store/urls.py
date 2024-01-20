@@ -44,3 +44,17 @@
 #
 #     path('search/', ({'get': 'search'}))
 # ]
+
+
+from django.urls import path
+from rest_framework import routers
+from .views import StoreViewSet
+
+router = routers.DefaultRouter()
+
+urlpatterns = [
+    path('store/', StoreViewSet.as_view({'get': 'list'}))
+
+]
+
+urlpatterns += router.urls
