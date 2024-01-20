@@ -162,3 +162,21 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # settings.py
 
 # ROOT_URLCONF = 'apps.authentication.urls'
+
+SWAGGER_SETTINGS = {
+    'SECURITY_DEFINITIONS': {
+        'jwt': {
+            'type': 'apiKey',
+            'name': 'Authorization',
+            'in': 'header'
+        }
+    },
+    'SWAGGER_UI_REQUEST_HEADERS': [
+        {
+            'name': 'Authorization',
+            'description': 'JWT Token',
+            'value': 'Bearer <your_jwt_token_here>'
+        },
+    ],
+    'LOGIN_URL': 'api/v1/auth/login',
+}
