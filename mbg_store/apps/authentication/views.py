@@ -187,56 +187,82 @@ class UserViewSet(ViewSet):
             return Response({'result': '', 'error': 'User not authenticated', 'ok': False},
                             status=status.HTTP_401_UNAUTHORIZED)
 
-#
-# class UserPasswordResetView(ViewSet):
-#     OTP_CODE_LENGTH = 6
-#     OTP_EXPIRATION_MINUTES = 1
-#     TOKEN_LIFETIME_MINUTES = 3
-#     TOKEN_TYPE = 'reset_password'
-#
-#     def otp(self, request):
-#         """Generate and send OTP."""
-#         data = request.data
-#         phone_number = data.get('phone_number')
-#
-#         if not phone_number:
-#             return Response({'result': '', 'errors': 'Invalid data', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
-#
-#         user = User.objects.filter(phone_number=phone_number).first()
-#         if not user:
-#             return Response({'result': '', 'errors': 'User not found', 'ok': False}, status=status.HTTP_404_NOT_FOUND)
-#
-#         otp_code = random.randint(100000, 999999)
-#         otp = OTP.objects.create(user=user, otp_code=otp_code)
-#         otp.expires_at = otp.created_at + timedelta(minutes=self.OTP_EXPIRATION_MINUTES)
-#         otp.save()
-#
-#         message = (
-#             f' Project: MBG \nuser: {user.id} \nphone_number: {user.phone_number}\ncode: {otp_code} \notp_key: {otp.otp_key} '
-#             f'\nType: Reset Password \nexpires: {otp.expires_at}'
-#         )
-#         send_notify_telegram(message=message)
-#
-#         return Response({'result': {"otp_key": otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
-#
-#     def verify_otp(self, request):
-#         """Verify OTP and generate access token."""
-#         data = request.data
-#         otp_key = data.get('otp_key')
-#         otp_code = data.get('otp_code')
-#
-#         if not otp_key or not otp_code:
-#             return Response({'result': '', 'errors': 'Invalid data', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
-#
-#         otp = OTP.objects.filter(otp_key=otp_key, user__is_verified=True).first()
-#
-#         if not otp:
-#             return Response({'result': '', 'errors': 'Invalid data or user not verified', 'ok': False},
-#                             status=status.HTTP_400_BAD_REQUEST)
-#         elif otp.expires_at > timezone.now() and otp.otp_code == otp_code:
-#             user = User.objects.get(pk=otp.user.id)
-#             access_token = AccessToken.for_user(user=user, lifetime=self.TOKEN_LIFETIME_MINUTES, token_type='reset')
-#             return Response({'result': access_token, 'ok': True}, status=status.HTTP_200_OK)
-#         else:
-#             return Response({'result': '', 'errors': 'Invalid verification code', 'ok': False},
-#                             status=status.HTTP_400_BAD_REQUEST)
+    # ---------------------------------------------- USER EDIT ---------------------------------------------------------
+
+    @swagger_auto_schema(
+        request_body=UserGetSerializer,
+        responses={200: UserGetSerializer()},
+        tags=['User Authentication']
+    )
+    def user_edit(self, request):
+        user = request.user
+        data = request.data
+        if user.is_authenticated:
+            user = User.objects.filter(id=user.id).first()
+            if not user:
+                return Response({'result': '', 'error': 'User not found', 'ok': False},
+                                status=status.HTTP_400_BAD_REQUEST)
+            serializer = UserGetSerializer(data, data=request.data, partial=True)
+            if serializer.is_valid():
+                serializer.save()
+                return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+            else:
+                return Response({'result': '', 'error': serializer.errors, 'ok': False},
+                                status=status.HTTP_400_BAD_REQUEST)
+        else:
+            return Response({'result': '', 'error': 'User not authenticated or Invalid access_token', 'ok': False},
+                            status=status.HTTP_401_UNAUTHORIZED)
+
+    #
+    # class UserPasswordResetView(ViewSet):
+    #     OTP_CODE_LENGTH = 6
+    #     OTP_EXPIRATION_MINUTES = 1
+    #     TOKEN_LIFETIME_MINUTES = 3
+    #     TOKEN_TYPE = 'reset_password'
+    #
+    #     def otp(self, request):
+    #         """Generate and send OTP."""
+    #         data = request.data
+    #         phone_number = data.get('phone_number')
+    #
+    #         if not phone_number:
+    #             return Response({'result': '', 'errors': 'Invalid data', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+    #
+    #         user = User.objects.filter(phone_number=phone_number).first()
+    #         if not user:
+    #             return Response({'result': '', 'errors': 'User not found', 'ok': False}, status=status.HTTP_404_NOT_FOUND)
+    #
+    #         otp_code = random.randint(100000, 999999)
+    #         otp = OTP.objects.create(user=user, otp_code=otp_code)
+    #         otp.expires_at = otp.created_at + timedelta(minutes=self.OTP_EXPIRATION_MINUTES)
+    #         otp.save()
+    #
+    #         message = (
+    #             f' Project: MBG \nuser: {user.id} \nphone_number: {user.phone_number}\ncode: {otp_code} \notp_key: {otp.otp_key} '
+    #             f'\nType: Reset Password \nexpires: {otp.expires_at}'
+    #         )
+    #         send_notify_telegram(message=message)
+    #
+    #         return Response({'result': {"otp_key": otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
+    #
+    #     def verify_otp(self, request):
+    #         """Verify OTP and generate access token."""
+    #         data = request.data
+    #         otp_key = data.get('otp_key')
+    #         otp_code = data.get('otp_code')
+    #
+    #         if not otp_key or not otp_code:
+    #             return Response({'result': '', 'errors': 'Invalid data', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+    #
+    #         otp = OTP.objects.filter(otp_key=otp_key, user__is_verified=True).first()
+    #
+    #         if not otp:
+    #             return Response({'result': '', 'errors': 'Invalid data or user not verified', 'ok': False},
+    #                             status=status.HTTP_400_BAD_REQUEST)
+    #         elif otp.expires_at > timezone.now() and otp.otp_code == otp_code:
+    #             user = User.objects.get(pk=otp.user.id)
+    #             access_token = AccessToken.for_user(user=user, lifetime=self.TOKEN_LIFETIME_MINUTES, token_type='reset')
+    #             return Response({'result': access_token, 'ok': True}, status=status.HTTP_200_OK)
+    #         else:
+    #             return Response({'result': '', 'errors': 'Invalid verification code', 'ok': False},
+    #                             status=status.HTTP_400_BAD_REQUEST)

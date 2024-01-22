@@ -8,9 +8,11 @@ urlpatterns = [
     path('register/', UserViewSet.as_view({'post': 'create'}), name='register'),
     path('verify/', UserViewSet.as_view({'post': 'verify_token'}), name='verify'),
     path('login/', UserViewSet.as_view({'post': 'login'}), name='login'),
-    path('resend/', UserViewSet.as_view({'post':"resend"})),
+    path('resend/', UserViewSet.as_view({'post': "resend"})),
 
     path('me/', UserViewSet.as_view({'get': 'auth_me'})),
+
+    path('update/', UserViewSet.as_view({'patch': 'user_edit'}))
 
 ]
 
