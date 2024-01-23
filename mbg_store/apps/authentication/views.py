@@ -202,7 +202,7 @@ class UserViewSet(ViewSet):
             if not user:
                 return Response({'result': '', 'error': 'User not found', 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
-            serializer = UserGetSerializer(data, data=request.data, partial=True)
+            serializer = UserGetSerializer(user, data=data, partial=True)
             if serializer.is_valid():
                 serializer.save()
                 return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
