@@ -78,7 +78,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
-#
+
 # DATABASES = {
 #     'default': {
 #         'ENGINE': 'django.db.backends.sqlite3',
@@ -182,7 +182,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 #         },
 #     }
 
-ROOT_URLCONF = 'apps.authentication.urls'
+# ROOT_URLCONF = 'apps.authentication.urls'
 
 SWAGGER_SETTINGS = {
     'SECURITY_DEFINITIONS': {
