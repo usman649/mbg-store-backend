@@ -48,12 +48,13 @@
 
 from django.urls import path
 from rest_framework import routers
-from .views import StoreViewSet
+from .views import StoreViewSet, ProductViewSet
 
 router = routers.DefaultRouter()
 
 urlpatterns = [
-    path('store/', StoreViewSet.as_view({'get': 'list'}))
+    path('store/', StoreViewSet.as_view({'get': 'list'})),
+    path('store/porducts', ProductViewSet.as_view({'get': 'list'}))
 
 ]
 

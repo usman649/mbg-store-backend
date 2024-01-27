@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Store, Product, Order, OrderItem
+from .models import Store, Product, Order, OrderItem, Category
 
 
 @admin.register(Store)
@@ -20,3 +20,8 @@ class OrderAdmin(admin.ModelAdmin):
 @admin.register(OrderItem)
 class OrderItemAdmin(admin.ModelAdmin):
     list_display = ('id', 'order', 'product', 'quantity')
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ('id', 'name')
