@@ -78,7 +78,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
-
+#
 # DATABASES = {
 #     'default': {
 #         'ENGINE': 'django.db.backends.sqlite3',
@@ -90,10 +90,10 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': 'mbgstore',
-        'USER': 'postgres',
-        'PASSWORD': '12345678',
-        'HOST': '64.23.147.134',
-        'PORT': 5432,
+        'USER': 'doadmin',
+        'PASSWORD': 'AVNS_R19n7uUKv-zAGGs7nXN',
+        'HOST': 'dev-do-user-11936477-0.c.db.ondigitalocean.com',
+        'PORT': 25060,
     }
 }
 
@@ -159,9 +159,30 @@ TELEGRAM_API_URL = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessag
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# settings.py
+# if DEBUG:
+#     # Add the 'django.db.backends' to the end of the 'loggers' list
+#     LOGGING = {
+#         'version': 1,
+#         'disable_existing_loggers': False,
+#         'handlers': {
+#             'console': {
+#                 'class': 'logging.StreamHandler',
+#             },
+#         },
+#         'root': {
+#             'handlers': ['console'],
+#             'level': 'DEBUG',
+#         },
+#         'loggers': {
+#             'django.db.backends': {
+#                 'handlers': ['console'],
+#                 'level': 'DEBUG',
+#                 'propagate': False,
+#             },
+#         },
+#     }
 
-# ROOT_URLCONF = 'apps.authentication.urls'
+ROOT_URLCONF = 'apps.authentication.urls'
 
 SWAGGER_SETTINGS = {
     'SECURITY_DEFINITIONS': {
