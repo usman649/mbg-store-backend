@@ -15,13 +15,13 @@ class StoreViewSet(ViewSet):
     )
     def list(self, request):
         stores = Store.objects.all()
-        serializer = StoreSerializer(stores, many=True)
+        serializer = StoreSerializer(stores, many=True, context={'request': request})
         return Response({"result": serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
 
 class ProductViewSet(ViewSet):
     def get_queryset(self):
-        return Product.objects.filter(is_active=True)
+        return Product.objects.filter(is_active=True, available__gt=0)
 
     @swagger_auto_schema(
         responses={200: ProductSerializer(many=True)},
@@ -58,7 +58,6 @@ class ProductViewSet(ViewSet):
 
         category = serializer.validated_data.get('category')
         if category:
-            # products = Product.objects.filter(category_id=)
             filters['category_id'] = category
 
         min_price = serializer.validated_data.get('min_price')
@@ -68,12 +67,27 @@ class ProductViewSet(ViewSet):
 
         rating = serializer.validated_data.get('rating')
         if rating is not None:
-            filters['rating'] = rating
+            filters['rating__gte'] = rating
+
+        discount = serializer.validated_data.get('discount')
+        if discount is not None:
+            filters['discount__gte'] = discount
+
+        free_shipping = serializer.validated_data.get('free_shipping')
+        if free_shipping is not None:
+            filters['free_shipping'] = free_shipping
+
+        pickup = serializer.validated_data.get('pickup')
+        if pickup is not None:
+            filters['pickup'] = serializer.validated_data.get('pickup')
+
+        around_the_clock = serializer.validated_data.get('around_the_clock')
+        if around_the_clock is not None:
+            filters['store__around_the_clock'] = serializer.validated_data.get('around_the_clock')
 
         products = self.get_queryset().filter(**filters)
-        print(products)
 
         products = serializer.filter_products_by_stores(products)
 
-        serializer = ProductSerializer(products, many=True)
+        serializer = ProductSerializer(products, many=True, context={'request': request})
         return Response({"result": serializer.data, 'ok': True, 'count': products.count()}, status=status.HTTP_200_OK)

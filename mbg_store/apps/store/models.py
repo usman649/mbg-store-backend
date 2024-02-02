@@ -20,7 +20,7 @@ class Store(models.Model):
     description = models.CharField(max_length=500)
     logo = models.ImageField(upload_to="store")
     customers_count = models.IntegerField(default=0)
-    # experience = models.FloatField(default=0)
+    around_the_clock = models.BooleanField(default=False)
 
     rating = models.FloatField(default=5)
     rating_count = models.IntegerField(default=1)
@@ -55,12 +55,15 @@ class Product(models.Model):
     store = models.ForeignKey(Store, on_delete=models.CASCADE)
     category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="products_categories")
     name = models.CharField(max_length=150)
-    image = models.ImageField(upload_to='products')
     price = models.FloatField(default=0)
     amount_type = models.CharField(max_length=100)
     description = models.CharField(max_length=200)
 
     available = models.IntegerField(default=0)
+    discount = models.IntegerField(default=0)
+
+    free_shipping = models.BooleanField(default=False)
+    pickup = models.BooleanField(default=False)
 
     rating = models.FloatField(default=5)
     rating_count = models.IntegerField(default=1)
@@ -73,9 +76,30 @@ class Product(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def price_with_discount(self):
+        if self.discount > 0:
+            return self.price - self.price * self.discount / 100
+        return self.price
+
     class Meta:
         verbose_name = "Product"
         verbose_name_plural = "Products"
+
+
+class ProductImage(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="product_images")
+    image = models.ImageField(upload_to='products')
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.product.name
+
+    class Meta:
+        verbose_name = "ProductImage"
+        verbose_name_plural = "ProductImages"
 
 
 class Order(models.Model):

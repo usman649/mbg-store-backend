@@ -1,7 +1,7 @@
 from django.db.models import Q
 from rest_framework import serializers
 
-from .models import Store, Product
+from .models import Store, Product, ProductImage
 
 
 class StoreSerializer(serializers.ModelSerializer):
@@ -10,15 +10,47 @@ class StoreSerializer(serializers.ModelSerializer):
         fields = ['id', 'legal_name', 'brand_name', 'description', 'logo', 'customers_count', 'rating', 'rating_count',
                   'view_count']
 
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        request = self.context.get('request', None)
+
+        if request and instance.image:
+            representation['logo'] = request.build_absolute_uri(instance.image.url)
+        else:
+            representation['logo'] = None
+
+        return representation
+
+
+class ProductImageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductImage
+        fields = ['id', 'product', 'image']
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        request = self.context.get('request', None)
+
+        if request and instance.image:
+            representation['image'] = request.build_absolute_uri(instance.image.url)
+        else:
+            representation['image'] = None
+
+        return representation
+
 
 class ProductSerializer(serializers.ModelSerializer):
+    images = serializers.SerializerMethodField()
+
     class Meta:
         model = Product
-        fields = ['id', 'name', 'image', 'price', 'description', 'available', 'rating', 'rating_count', 'view_count',
-                  'store']
+        fields = ['id', 'name', 'price', 'discount', 'price_with_discount', 'description', 'available',
+                  'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
 
-
-from rest_framework import serializers
+    def get_images(self, obj):
+        queryset = obj.product_images.all()
+        serializer = ProductImageSerializer(queryset, many=True, context=self.context)
+        return serializer.data
 
 
 class ProductFilterSerializer(serializers.Serializer):
@@ -27,13 +59,11 @@ class ProductFilterSerializer(serializers.Serializer):
     min_price = serializers.FloatField(required=False)
     max_price = serializers.FloatField(required=False)
     rating = serializers.FloatField(required=False)
+    discount = serializers.IntegerField(required=False)
+    free_shipping = serializers.BooleanField(required=False)
+    pickup = serializers.BooleanField(required=False)
+    around_the_clock = serializers.BooleanField(required=False)
     store = serializers.ListSerializer(child=serializers.IntegerField(), required=False)
-
-    # def filter_products_by_stores(self, queryset):
-    #     store_ids = self.validated_data.get('store')
-    #     if store_ids:
-    #         queryset = queryset.filter(store__id__in=store_ids)
-    #     return queryset
 
     def filter_products_by_stores(self, queryset):
         store_ids = self.validated_data.get('store')

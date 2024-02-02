@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Store, Product, Order, OrderItem, Category
+from .models import Store, Product, Order, OrderItem, Category, ProductImage
 
 
 @admin.register(Store)
@@ -7,9 +7,15 @@ class StoreAdmin(admin.ModelAdmin):
     list_display = ('id', 'legal_name', 'brand_name', 'customers_count', 'rating', 'view_count')
 
 
+class ProductImageAdmin(admin.TabularInline):
+    model = ProductImage
+    extra = 1
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'store', 'price', 'available', 'rating', 'view_count', 'is_active')
+    inlines = [ProductImageAdmin]
 
 
 @admin.register(Order)
