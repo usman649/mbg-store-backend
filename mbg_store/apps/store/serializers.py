@@ -14,8 +14,8 @@ class StoreSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         request = self.context.get('request', None)
 
-        if request and instance.image:
-            representation['logo'] = request.build_absolute_uri(instance.image.url)
+        if request and instance.logo:
+            representation['logo'] = request.build_absolute_uri(instance.logo.url)
         else:
             representation['logo'] = None
 
