@@ -1,3 +1,5 @@
+from django.utils import timezone
+from .utels.generate_promo_code import generate_promo_code
 from django.db import models
 from apps.authentication.models import User
 
@@ -136,3 +138,22 @@ class OrderItem(models.Model):
     class Meta:
         verbose_name = "OrderItem"
         verbose_name_plural = "OrderItems"
+
+
+class PromoCode(models.Model):
+    promocode = models.CharField(max_length=10, unique=True, default=generate_promo_code)
+    discount = models.IntegerField(default=0)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.promocode
+
+    class Meta:
+        verbose_name = "Promo Code"
+        verbose_name_plural = "Promo Codes"
+
+    def save(self, *args, **kwargs):
+        self.promocode = str(self.promocode).upper()
+        super().save(*args, **kwargs)

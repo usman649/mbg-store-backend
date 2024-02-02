@@ -48,14 +48,15 @@
 
 from django.urls import path
 from rest_framework import routers
-from .views import StoreViewSet, ProductViewSet
+from .views import StoreViewSet, ProductViewSet, CheckPromoCodeView
 
 router = routers.DefaultRouter()
 
 urlpatterns = [
     path('store/', StoreViewSet.as_view({'get': 'list'})),
-    path('store/porducts/', ProductViewSet.as_view({'get': 'list'})),
-    path('store/products/filter/', ProductViewSet.as_view({'post': 'filter'}))
+    path('store/products/', ProductViewSet.as_view({'get': 'list'})),
+    path('store/products/filter/', ProductViewSet.as_view({'post': 'filter'})),
+    path('store/check_promo_code/', CheckPromoCodeView.as_view({'post': 'check_promo_code'}))
 
 ]
 

@@ -3,8 +3,10 @@ from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
-
+from .utels.check_promocode import price_with_discount_promocode
 from .models import Store, Product
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
 from .serializers import StoreSerializer, ProductSerializer, ProductFilterSerializer
 
 
@@ -91,3 +93,27 @@ class ProductViewSet(ViewSet):
 
         serializer = ProductSerializer(products, many=True, context={'request': request})
         return Response({"result": serializer.data, 'ok': True, 'count': products.count()}, status=status.HTTP_200_OK)
+
+
+class CheckPromoCodeView(ViewSet):
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'promo_code': openapi.Schema(type=openapi.TYPE_STRING,
+                                          description='Promo code for the'),
+            },
+            required=['promo_code'],
+        ),
+        responses={200: openapi.Response(description='Active promo code')},
+        tags=['Product']
+    )
+    def check_promo_code(self, request):
+        promo_code = request.data.get('promo_code')
+        if promo_code is not None:
+            promo_code = price_with_discount_promocode(promo_code)
+            if not promo_code['ok']:
+                return Response({'result': '', 'error': promo_code['response'], 'ok': False},
+                                status=status.HTTP_400_BAD_REQUEST)
+            else:
+                return Response({'result': 'Active promo code', 'ok': True}, status=status.HTTP_200_OK)

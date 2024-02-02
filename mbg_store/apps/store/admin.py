@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Store, Product, Order, OrderItem, Category, ProductImage
+from .models import Store, Product, Order, OrderItem, Category, ProductImage, PromoCode
 
 
 @admin.register(Store)
@@ -31,3 +31,8 @@ class OrderItemAdmin(admin.ModelAdmin):
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
     list_display = ('id', 'name')
+
+
+@admin.register(PromoCode)
+class PromoCode(admin.ModelAdmin):
+    list_display = ('id', 'promocode', 'discount', 'start_date', 'end_date', 'active')
