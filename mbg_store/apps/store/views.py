@@ -124,9 +124,6 @@ class CheckPromoCodeView(ViewSet):
                 return Response({'result': 'Active promo code', 'ok': True}, status=status.HTTP_200_OK)
 
 
-from django.db import transaction
-
-
 class OrderViewSet(ViewSet):
     permission_classes = [IsAuthenticated]
 
@@ -154,9 +151,9 @@ class OrderViewSet(ViewSet):
                 product_id = product_data.get('product')
                 quantity = product_data.get('quantity', 0)
                 try:
-                    product = Product.objects.select_for_update().get(id=product_id, available__gte=quantity)
+                    product = Product.objects.filter(id=product_id, available__gte=quantity).first()
                     product.available -= quantity
-                    product.save(update_fields=['available'])  # Save product changes
+                    product.save(update_fields=['available'])
                     order_item = OrderItem(order=order, product=product, quantity=quantity)
                     order_item.save()
                 except Product.DoesNotExist:
