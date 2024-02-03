@@ -9,4 +9,4 @@ def price_with_discount_promocode(promocode, price=0):
     elif not promo_code.active or not (promo_code.start_date <= datetime.datetime.now().date() <= promo_code.end_date):
         return {'response': f"Invalid {promocode} promo code", 'ok': False}
     else:
-        return {'response': {price - price * promo_code.discount / 100}, 'ok': True}
+        return {'response': price - price * promo_code.discount / 100, 'ok': True}

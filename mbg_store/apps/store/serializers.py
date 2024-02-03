@@ -1,7 +1,7 @@
 from django.db.models import Q
 from rest_framework import serializers
 
-from .models import Store, Product, ProductImage
+from .models import Store, Product, ProductImage, Order, OrderItem
 
 
 class StoreSerializer(serializers.ModelSerializer):
@@ -72,3 +72,15 @@ class ProductFilterSerializer(serializers.Serializer):
                 Q(store__id__in=store_ids) | Q(store__isnull=True)
             )
         return queryset
+
+
+class OrderSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Order
+        fields = ('id', 'user', 'type', 'delivery_address', 'total_price', 'status')
+
+
+class OrderItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OrderItem
+        fields = ('id', 'order', 'product', 'quantity')

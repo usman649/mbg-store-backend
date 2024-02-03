@@ -1,7 +1,8 @@
-from django.utils import timezone
-from .utels.generate_promo_code import generate_promo_code
-from django.db import models
 from apps.authentication.models import User
+from django.db import models
+from django.db.models import F, Sum
+
+from .utels.generate_promo_code import generate_promo_code
 
 ORDER_STATUS_CHOICES = (
     (0, "BOOKED"),
@@ -61,7 +62,7 @@ class Product(models.Model):
     amount_type = models.CharField(max_length=100)
     description = models.CharField(max_length=200)
 
-    available = models.IntegerField(default=0)
+    available = models.PositiveIntegerField(default=0)
     discount = models.IntegerField(default=0)
 
     free_shipping = models.BooleanField(default=False)
@@ -108,7 +109,7 @@ class Order(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
     type = models.CharField(max_length=10, choices=ORDER_TYPE_CHOICES, default='D')
-    delivery_address = models.CharField(max_length=100)
+    delivery_address = models.CharField(max_length=100, null=True, blank=True)
     total_price = models.FloatField(default=0)
 
     status = models.IntegerField(default=0, choices=ORDER_STATUS_CHOICES)
@@ -122,6 +123,27 @@ class Order(models.Model):
     class Meta:
         verbose_name = "Order"
         verbose_name_plural = "Orders"
+
+    # @staticmethod
+    def calculate_total_price(self, promocode=None):
+        from .utels.check_promocode import price_with_discount_promocode
+        order_items = OrderItem.objects.filter(order=self)
+
+        total_sum = sum(item.quantity * item.product.price_with_discount for item in order_items)
+
+        if promocode:
+            total_price = price_with_discount_promocode(promocode, total_sum)
+            if total_price.get('ok'):
+                print(total_price.get('response'))
+                self.total_price = total_price.get('response')
+            else:
+                self.total_price = total_sum
+        else:
+            self.total_price = total_sum
+
+        self.save()
+
+        return self.total_price
 
 
 class OrderItem(models.Model):
