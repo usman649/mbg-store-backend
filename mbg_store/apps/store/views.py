@@ -128,7 +128,25 @@ class OrderViewSet(ViewSet):
     permission_classes = [IsAuthenticated]
 
     @swagger_auto_schema(
-        request_body=OrderSerializer(),
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'type': openapi.Schema(type=openapi.TYPE_STRING),
+                'delivery_address': openapi.Schema(type=openapi.TYPE_STRING),
+                'products': openapi.Schema(
+                    type=openapi.TYPE_ARRAY,
+                    items=openapi.Schema(
+                        type=openapi.TYPE_OBJECT,
+                        properties={
+                            'product': openapi.Schema(type=openapi.TYPE_INTEGER),
+                            'quantity': openapi.Schema(type=openapi.TYPE_INTEGER),
+                        }
+                    )
+                ),
+                'promo_code': openapi.Schema(type=openapi.TYPE_STRING),
+            },
+            required=['type', 'delivery_address', 'products'],
+        ),
         responses={201: OrderSerializer()},
         tags=['Order']
     )
