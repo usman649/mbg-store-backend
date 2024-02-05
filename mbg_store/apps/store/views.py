@@ -1,16 +1,13 @@
-from multiprocessing import Value
-
-from django.db.models import Q, F, When, Case
+from apps.authentication.models import User
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
-from rest_framework.fields import IntegerField
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
-from apps.authentication.models import User
 
 from .models import Store, Product, OrderItem
+from .repository.get_product import get_product
 from .serializers import StoreSerializer, ProductSerializer, ProductFilterSerializer, OrderSerializer
 from .utels.check_promocode import price_with_discount_promocode
 
@@ -27,9 +24,6 @@ class StoreViewSet(ViewSet):
 
 
 class ProductViewSet(ViewSet):
-    def get_queryset(self):
-        return Product.objects.filter(is_active=True, available__gt=0)
-
     @swagger_auto_schema(
         responses={200: ProductSerializer(many=True)},
         tags=['Product']
@@ -37,17 +31,15 @@ class ProductViewSet(ViewSet):
     def list(self, request):
         serializer = ProductFilterSerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
+        page = request.query_params.get('page', 1)
 
         query = serializer.validated_data.get('q')
+        filters = {'name__icontains': query, 'store__brand_name__icontains': query}
         if query:
-            products = self.get_queryset().filter(
-                Q(name__icontains=query) | Q(store__brand_name__icontains=query)
-            )
+            products = get_product(10, context={"request": request}, page=int(page), **filters)
         else:
-            products = self.get_queryset()
-
-        serializer = ProductSerializer(products, many=True)
-        return Response({"result": serializer.data, 'ok': True, 'count': products.count()}, status=status.HTTP_200_OK)
+            products = get_product(10, context={"request": request}, page=int(page))
+        return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         request_body=ProductFilterSerializer(),
@@ -57,6 +49,7 @@ class ProductViewSet(ViewSet):
     def filter(self, request):
         serializer = ProductFilterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        page = request.query_params.get('page', 1)
 
         filters = {}
         q = serializer.validated_data.get('q')
@@ -91,13 +84,11 @@ class ProductViewSet(ViewSet):
         around_the_clock = serializer.validated_data.get('around_the_clock')
         if around_the_clock is not None:
             filters['store__around_the_clock'] = serializer.validated_data.get('around_the_clock')
-
-        products = self.get_queryset().filter(**filters)
-
-        products = serializer.filter_products_by_stores(products)
-
-        serializer = ProductSerializer(products, many=True, context={'request': request})
-        return Response({"result": serializer.data, 'ok': True, 'count': products.count()}, status=status.HTTP_200_OK)
+        store = serializer.validated_data.get('store')
+        if store is not None:
+            filters['store__id__in'] = store
+        products = get_product(10, page=int(page), context={"request": request}, **filters)
+        return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
 
 class CheckPromoCodeView(ViewSet):

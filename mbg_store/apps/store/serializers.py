@@ -12,7 +12,7 @@ class StoreSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        request = self.context.get('request', None)
+        request = self.context.get('request')
 
         if request and instance.logo:
             representation['logo'] = request.build_absolute_uri(instance.logo.url)
@@ -29,12 +29,12 @@ class ProductImageSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        request = self.context.get('request', None)
+        request = self.context.get('request')
 
         if request and instance.image:
             representation['image'] = request.build_absolute_uri(instance.image.url)
         else:
-            representation['image'] = None
+            representation['image'] = instance.image.url
 
         return representation
 
@@ -64,14 +64,6 @@ class ProductFilterSerializer(serializers.Serializer):
     pickup = serializers.BooleanField(required=False)
     around_the_clock = serializers.BooleanField(required=False)
     store = serializers.ListSerializer(child=serializers.IntegerField(), required=False)
-
-    def filter_products_by_stores(self, queryset):
-        store_ids = self.validated_data.get('store')
-        if store_ids:
-            queryset = queryset.filter(
-                Q(store__id__in=store_ids) | Q(store__isnull=True)
-            )
-        return queryset
 
 
 class OrderSerializer(serializers.ModelSerializer):
