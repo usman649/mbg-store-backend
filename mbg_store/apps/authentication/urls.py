@@ -1,6 +1,6 @@
 from django.urls import path
 from rest_framework import routers
-from .views import UserViewSet
+from .views import UserViewSet, UserPasswordResetView
 
 router = routers.DefaultRouter()
 
@@ -12,8 +12,11 @@ urlpatterns = [
 
     path('me/', UserViewSet.as_view({'get': 'auth_me'})),
 
-    path('update/', UserViewSet.as_view({'patch': 'user_edit'}))
+    path('update/', UserViewSet.as_view({'patch': 'user_edit'})),
 
+    path('reset/verify/', UserPasswordResetView.as_view({'post': 'otp'})),
+    path('reset/done/', UserPasswordResetView.as_view({'post': 'verify_otp'})),
+    path('reset/password/', UserPasswordResetView.as_view({'post': 'reset_password'}))
 ]
 
 urlpatterns += router.urls
