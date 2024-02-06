@@ -1,8 +1,10 @@
 from django.db.models import Q
 from rest_framework import serializers
 
-from .models import Store, Product, ProductImage, Order, OrderItem
+from .models import Store, Product, ProductImage, Order, OrderItem, ORDER_TYPE_CHOICES
 
+
+# -----------------------------------------------Default serializers----------------------------------------------------
 
 class StoreSerializer(serializers.ModelSerializer):
     class Meta:
@@ -53,6 +55,19 @@ class ProductSerializer(serializers.ModelSerializer):
         return serializer.data
 
 
+class OrderSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Order
+        fields = ('id', 'user', 'type', 'delivery_address', 'total_price', 'status')
+
+
+class OrderItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OrderItem
+        fields = ('id', 'order', 'product', 'quantity')
+
+
+# ---------------------------------------- Custom serializers-----------------------------------------------------------
 class ProductFilterSerializer(serializers.Serializer):
     q = serializers.CharField(required=False)
     category = serializers.IntegerField(required=False)
@@ -66,13 +81,13 @@ class ProductFilterSerializer(serializers.Serializer):
     store = serializers.ListSerializer(child=serializers.IntegerField(), required=False)
 
 
-class OrderSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Order
-        fields = ('id', 'user', 'type', 'delivery_address', 'total_price', 'status')
+class ProductOrderSerializer(serializers.Serializer):
+    product = serializers.IntegerField()
+    quantity = serializers.IntegerField()
 
 
-class OrderItemSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = OrderItem
-        fields = ('id', 'order', 'product', 'quantity')
+class CreatedOrderSerializer(serializers.Serializer):
+    type = serializers.ChoiceField(choices=ORDER_TYPE_CHOICES)
+    delivery_address = serializers.CharField()
+    products = ProductOrderSerializer(many=True)
+    promo_code = serializers.CharField(required=False, allow_blank=True)
