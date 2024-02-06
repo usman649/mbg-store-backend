@@ -39,6 +39,7 @@ class OTP(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     otp_code = models.CharField(max_length=8)
     otp_key = models.CharField(default=uuid.uuid4, max_length=200)
+    reset = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(blank=True, null=True)
