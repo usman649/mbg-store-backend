@@ -216,37 +216,41 @@ class UserViewSet(ViewSet):
 class UserPasswordResetView(ViewSet):
 
     @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'phone_number': openapi.Schema(type=openapi.TYPE_STRING, description='User phone number')
+            },
+            required=['phone_number']
+        ),
         responses={200: openapi.Response('User password has been updated')},
         tags=['Password recovery']
     )
     def recovery(self, request):
-        """Reset user password and send new password to user and generate access token."""
-        user = request.user
+        """Reset user password and send new password to user"""
+        phone_number = request.data.get('phone_number')
 
-        if user:
-            if user.is_authenticated:
+        if phone_number:
+            user = User.objects.filter(phone_number=phone_number).first()
+            if user:
                 new_pass = get_random_string(length=9)
-                user.password = make_password(new_pass)
-                user.save()
-                refresh_token = RefreshToken.for_user(user=user)
-                access_token = str(refresh_token.access_token)
-                message = (
-                    f' Project: MBG \nuser: {user.id} \n'
-                    f'phone_number: {user.phone_number} \n'
-                    f'Type: Password recovery \n'
-                    f'New password: {new_pass} \n'
-                )
-                send_notify_telegram(message=message)
+                serializer = UserCreateSerializer(user, data=request.data, context={'password': new_pass}, partial=True)
+                if serializer.is_valid():
+                    serializer.save()
+                    message = (
+                        f' Project: MBG \nuser: {user.id} \n'
+                        f'phone_number: {user.phone_number} \n'
+                        f'Type: Password recovery \n'
+                        f'New password: {new_pass} \n'
+                    )
+                    send_notify_telegram(message=message)
+                    return Response(
+                        data={'result': 'Password sent to user', 'ok': True, }, status=status.HTTP_200_OK)
                 return Response(
-                    data={
-                        'result': {'access_token': access_token, 'refresh_token': str(refresh_token)},
-                        'ok': True,
-                    },
-                    status=status.HTTP_200_OK
-                )
-            return Response({'result': '', 'errors': 'User not authenticated', 'ok': False},
+                    data={'result': '', 'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(data={'result': '', 'errors': 'User not found', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-        return Response({'result': '', 'errors': 'User not authenticated or Invalid access_token', 'ok': False},
+        return Response(data={'result': '', 'errors': 'Phone number not found', 'ok': False},
                         status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
@@ -268,11 +272,15 @@ class UserPasswordResetView(ViewSet):
             if user.is_authenticated:
                 user = User.objects.filter(id=user.id).first()
                 if check_password(data['old_password'], user.password):
-                    user.password = make_password(data['new_password'])
-                    user.save()
+                    serializer = UserCreateSerializer(
+                        user, data=data, partial=True, context={'password': data['new_password']})
+                    if serializer.is_valid():
+                        return Response(
+                            data={'result': 'User password updated', 'ok': True},
+                            status=status.HTTP_200_OK
+                        )
                     return Response(
-                        data={'result': 'User password updated', 'ok': True},
-                        status=status.HTTP_200_OK
+                        data={'result': serializer.data, 'ok': True}, status=status.HTTP_400_BAD_REQUEST
                     )
                 return Response(
                     data={'result': '', 'errors': 'The old password is wrong', 'ok': False},

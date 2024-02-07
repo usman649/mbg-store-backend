@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
-from .models import Store, Product, OrderItem
+from .models import Store, Product, OrderItem, Order
 from .repository.get_product import get_product
 from .serializers import StoreSerializer, ProductSerializer, ProductFilterSerializer, OrderSerializer
 from .utels.check_promocode import price_with_discount_promocode
@@ -175,3 +175,42 @@ class OrderViewSet(ViewSet):
             return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
 
         return Response({'result': '', 'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'id': openapi.Schema(type=openapi.TYPE_INTEGER, description='Order id'),
+                'status': openapi.Schema(type=openapi.TYPE_INTEGER, description='Order status')
+            },
+            required=['id', 'status']
+        ),
+        responses={200: OrderSerializer()},
+        tags=['Order']
+    )
+    def change_status(self, request):
+        data = request.data
+        if not data.get('id') or not data.get('id').isdigit():
+            return Response(
+                data={'result': '', 'error': 'Order id not found or product id is not digit', 'ok': False},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not data.get('status') or not data.get('status').isdigit():
+            return Response(
+                data={'result': '', 'error': 'Order status not found or product status is not digit', 'ok': False},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        order = Order.objects.filter(id=data.get('id')).first()
+        if order:
+            serializer = OrderSerializer(order, data=data, partial=True)
+            if serializer.is_valid():
+                serializer.save()
+                return Response(data={'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+            return Response(
+                data={'result': '', 'error': serializer.errors, 'ok': False}
+            )
+        return Response(
+            data={'result': '', 'error': 'Order not found', 'ok': False}, status=status.HTTP_404_NOT_FOUND
+        )

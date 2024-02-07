@@ -71,6 +71,10 @@ class OrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = ('id', 'user', 'type', 'delivery_address', 'total_price', 'status')
 
+    def update(self, instance, validated_data):
+        validated_data['status'] = validated_data['status']
+        return super(OrderSerializer, self).update(instance, validated_data)
+
 
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
