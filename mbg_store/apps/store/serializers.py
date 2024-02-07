@@ -85,6 +85,10 @@ class ProductOrderSerializer(serializers.Serializer):
     product = serializers.IntegerField()
     quantity = serializers.IntegerField()
 
+    def update(self, instance, validated_data):
+        validated_data['status'] = validated_data['status']
+        return super(OrderSerializer, self).update(instance, validated_data)
+
 
 class CreatedOrderSerializer(serializers.Serializer):
     type = serializers.ChoiceField(choices=ORDER_TYPE_CHOICES)
