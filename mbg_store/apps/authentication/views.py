@@ -226,7 +226,7 @@ class UserPasswordResetView(ViewSet):
         responses={200: openapi.Response('User password has been updated')},
         tags=['Password recovery']
     )
-    def recovery(self, request):
+    def reset_password(self, request):
         """Reset user password and send new password to user"""
         phone_number = request.data.get('phone_number')
 
@@ -240,7 +240,7 @@ class UserPasswordResetView(ViewSet):
                     message = (
                         f' Project: MBG \nuser: {user.id} \n'
                         f'phone_number: {user.phone_number} \n'
-                        f'Type: Password recovery \n'
+                        f'Type: Reset password \n'
                         f'New password: {new_pass} \n'
                     )
                     send_notify_telegram(message=message)
@@ -249,8 +249,8 @@ class UserPasswordResetView(ViewSet):
                 return Response(
                     data={'result': '', 'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
             return Response(data={'result': '', 'errors': 'User not found', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-        return Response(data={'result': '', 'errors': 'Phone number not found', 'ok': False},
+                            status=status.HTTP_404_NOT_FOUND)
+        return Response(data={'result': '', 'errors': 'Phone number not provided', 'ok': False},
                         status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
@@ -265,7 +265,7 @@ class UserPasswordResetView(ViewSet):
         responses={200: openapi.Response('User password updated')},
         tags=['Password recovery']
     )
-    def reset_password(self, request):
+    def update_password(self, request):
         data = request.data
         user = request.user
         if user:

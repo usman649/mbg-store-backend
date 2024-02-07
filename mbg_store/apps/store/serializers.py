@@ -80,3 +80,10 @@ class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
         fields = ('id', 'order', 'product', 'quantity')
+
+
+class CommentCreateSerializer(serializers.Serializer):
+    id = serializers.IntegerField(required=True)
+    rating = serializers.IntegerField(required=False)
+    comment = serializers.CharField(max_length=300, required=False)
+    images = serializers.ListField(child=serializers.FileField(required=False), required=False)
