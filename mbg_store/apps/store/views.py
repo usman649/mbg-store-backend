@@ -1,4 +1,3 @@
-from ..authentication.models import User
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
@@ -11,6 +10,7 @@ from .repository.get_product import get_product
 from .serializers import StoreSerializer, ProductSerializer, ProductFilterSerializer, OrderSerializer, \
     CreatedOrderSerializer
 from .utels.check_promocode import price_with_discount_promocode
+from ..authentication.models import User
 
 
 class StoreViewSet(ViewSet):
@@ -90,6 +90,17 @@ class ProductViewSet(ViewSet):
             filters['store__id__in'] = store
         products = get_product(page=int(page), filters=filters, context={"request": request})
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        responses={200: ProductSerializer()},
+        tags=['Product']
+    )
+    def retrieve(self, request, pk):
+        product = Product.objects.filter(pk=pk).first()
+        serializer = ProductSerializer(product, context={"request": request})
+        product.view_count += 1
+        product.save(update_fields=['view_count'])
+        return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
 
 
 class CheckPromoCodeView(ViewSet):
