@@ -1,3 +1,4 @@
+from django.db.models import Q
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
@@ -101,6 +102,25 @@ class ProductViewSet(ViewSet):
         product.view_count += 1
         product.save(update_fields=['view_count'])
         return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+        ],
+        operation_summary="Filter Products by Name",
+        operation_description="This endpoint filters products by their name and brand name.",
+        responses={200: "OK - Successful response"}
+    )
+    def filter_products_name(self, request):
+        queryset = request.query_params.get('q')
+        if queryset:
+            products = Product.objects.filter(name__icontains=queryset).values_list('name', flat=True)
+            stores = Store.objects.filter(brand_name__icontains=queryset).values_list('brand_name', flat=True)
+            products = list(set(products) | set(stores))
+        else:
+            products = []
+
+        return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
 
 class CheckPromoCodeView(ViewSet):
