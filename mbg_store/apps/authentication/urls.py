@@ -14,9 +14,9 @@ urlpatterns = [
 
     path('update/', UserViewSet.as_view({'patch': 'user_edit'})),
 
-    path('reset/verify/', UserPasswordResetView.as_view({'post': 'otp'})),
-    path('reset/done/', UserPasswordResetView.as_view({'post': 'verify_otp'})),
-    path('reset/password/', UserPasswordResetView.as_view({'post': 'reset_password'}))
+    path('recovery/password/', UserPasswordResetView.as_view({'post': 'recovery'})),
+    path('reset/password/', UserPasswordResetView.as_view({'post': 'reset_password'})),
+    path('check/password/', UserPasswordResetView.as_view({'post': 'check_old_password'}))
 ]
 
 urlpatterns += router.urls
