@@ -275,6 +275,7 @@ class UserPasswordResetView(ViewSet):
                     serializer = UserCreateSerializer(
                         user, data=data, partial=True, context={'password': data['new_password']})
                     if serializer.is_valid():
+                        serializer.save()
                         return Response(
                             data={'result': 'User password updated', 'ok': True},
                             status=status.HTTP_200_OK
