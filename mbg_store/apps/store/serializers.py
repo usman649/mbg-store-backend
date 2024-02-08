@@ -1,5 +1,5 @@
 from rest_framework import serializers
-
+from .shipping.serializers import ShippingSerializer
 from .models import Store, Product, ProductImage, Order, OrderItem, ORDER_TYPE_CHOICES, ProductComment, CommentImage
 
 
@@ -128,6 +128,6 @@ class CommentCreateSerializer(serializers.Serializer):
 
 class CreatedOrderSerializer(serializers.Serializer):
     type = serializers.ChoiceField(choices=ORDER_TYPE_CHOICES)
-    delivery_address = serializers.CharField()
     products = ProductOrderSerializer(many=True)
     promo_code = serializers.CharField(required=False, allow_blank=True)
+    delivery_address = ShippingSerializer(required=False)

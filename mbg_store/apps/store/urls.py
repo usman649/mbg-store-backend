@@ -59,7 +59,7 @@ urlpatterns = [
     path('store/products/feature/', ProductViewSet.as_view({'post': 'featured_add_or_update'})),
 
     path('store/products/filter/', ProductViewSet.as_view({'post': 'filter_'})),
-    path('store/products/chace_name/', ProductViewSet.as_view({'get':"filter_products_name"})),
+    path('store/products/chace_name/', ProductViewSet.as_view({'get': "filter_products_name"})),
     path('store/check_promo_code/', CheckPromoCodeView.as_view({'post': 'check_promo_code'})),
     path('store/comment/create/', ProductViewSet.as_view({'post': 'create_comment'})),
 

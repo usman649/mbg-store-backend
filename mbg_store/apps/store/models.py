@@ -1,5 +1,7 @@
 from apps.authentication.models import User
 from django.db import models
+from .shipping.models import ShippingAddress
+
 
 from .utels.generate_promo_code import generate_promo_code
 
@@ -133,7 +135,7 @@ class Order(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
     type = models.CharField(max_length=10, choices=ORDER_TYPE_CHOICES, default='D')
-    delivery_address = models.CharField(max_length=100, null=True, blank=True)
+    delivery_address = models.ForeignKey(ShippingAddress, on_delete=models.CASCADE, blank=True, null=True)
     total_price = models.FloatField(default=0)
 
     status = models.IntegerField(default=0, choices=ORDER_STATUS_CHOICES)

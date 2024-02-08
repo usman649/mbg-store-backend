@@ -9,9 +9,9 @@ from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
 from django.utils.crypto import get_random_string
+from django.contrib.auth.hashers import check_password
 from rest_framework_simplejwt.tokens import RefreshToken
 from .serializers import UserCreateSerializer, UserGetSerializer
-from django.contrib.auth.hashers import make_password, check_password
 
 
 class UserViewSet(ViewSet):
