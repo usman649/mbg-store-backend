@@ -1,7 +1,6 @@
 import uuid
 
 from django.db import models
-
 from .utils import validate_uz_number
 
 GENDER_CHOICES = (
@@ -18,6 +17,8 @@ class User(models.Model):
 
     password = models.CharField(max_length=150)
 
+    featured_products = models.ManyToManyField('store.Product', related_name='featured', blank=True, default=None)
+
     is_active = models.BooleanField(default=True)
     is_verified = models.BooleanField(default=False)
 
@@ -33,6 +34,24 @@ class User(models.Model):
             return True
         else:
             return False
+
+    def toggle_featured_products(self, product_ids):
+        """
+        Add or remove multiple products from the user's featured products list.
+        """
+        from ..store.models import Product
+
+        products = Product.objects.filter(id__in=product_ids)
+
+        existing_products = self.featured_products.filter(id__in=product_ids)
+
+        for product in products:
+            if product in existing_products:
+                self.featured_products.remove(product)
+            else:
+                self.featured_products.add(product)
+
+        return True
 
 
 class OTP(models.Model):

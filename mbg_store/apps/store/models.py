@@ -1,6 +1,5 @@
 from apps.authentication.models import User
 from django.db import models
-from django.db.models import F, Sum
 
 from .utels.generate_promo_code import generate_promo_code
 
