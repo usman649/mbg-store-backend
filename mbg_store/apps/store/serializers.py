@@ -1,10 +1,39 @@
-from django.db.models import Q
 from rest_framework import serializers
 
-from .models import Store, Product, ProductImage, Order, OrderItem, ORDER_TYPE_CHOICES
+from .models import Store, Product, ProductImage, Order, OrderItem, ORDER_TYPE_CHOICES, ProductComment, CommentImage
 
 
 # -----------------------------------------------Default serializers----------------------------------------------------
+
+class CommentImageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CommentImage
+        fields = ('id', 'image', 'comment')
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        request = self.context.get('request')
+
+        if request and instance.image:
+            representation['image'] = request.build_absolute_uri(instance.image.url)
+        else:
+            representation['image'] = None
+
+        return representation
+
+
+class CommentSerializer(serializers.ModelSerializer):
+    images = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProductComment
+        fields = ('id', 'user', 'product', 'rating', 'comment', 'images')
+
+    def get_images(self, obj):
+        queryset = obj.comment_images.all()
+        serializer = CommentImageSerializer(queryset, many=True, context=self.context)
+        return serializer.data
+
 
 class StoreSerializer(serializers.ModelSerializer):
     class Meta:
@@ -89,17 +118,14 @@ class ProductOrderSerializer(serializers.Serializer):
         validated_data['status'] = validated_data['status']
         return super(OrderSerializer, self).update(instance, validated_data)
 
-class OrderItemSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = OrderItem
-        fields = ('id', 'order', 'product', 'quantity')
 
 
 class CommentCreateSerializer(serializers.Serializer):
-    id = serializers.IntegerField(required=True)
+    product_id = serializers.IntegerField(required=True)
     rating = serializers.IntegerField(required=False)
     comment = serializers.CharField(max_length=300, required=False)
     images = serializers.ListField(child=serializers.FileField(required=False), required=False)
+
 
 class CreatedOrderSerializer(serializers.Serializer):
     type = serializers.ChoiceField(choices=ORDER_TYPE_CHOICES)
