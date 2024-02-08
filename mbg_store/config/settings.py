@@ -43,6 +43,7 @@ INSTALLED_APPS = [
 
     'apps.store',
     'apps.authentication',
+    'apps.store.shipping'
 
 ]
 
