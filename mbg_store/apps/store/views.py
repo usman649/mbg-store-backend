@@ -1,17 +1,27 @@
+
 from django.db.models import Q
 from drf_yasg import openapi
-from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
+from apps.authentication.models import User
 from rest_framework.viewsets import ViewSet
-
-from .models import Store, Product, OrderItem, Order
+from rest_framework.response import Response
+from drf_yasg.utils import swagger_auto_schema
 from .repository.get_product import get_product
+from rest_framework.permissions import IsAuthenticated
+from .utels.check_promocode import price_with_discount_promocode
+from .models import Store, Product, OrderItem, Order, ProductComment, CommentImage
+from .serializers import (
+    StoreSerializer,
+    ProductSerializer,
+    ProductFilterSerializer,
+    OrderSerializer,
+    CommentCreateSerializer
+)
 from .serializers import StoreSerializer, ProductSerializer, ProductFilterSerializer, OrderSerializer, \
     CreatedOrderSerializer
 from .utels.check_promocode import price_with_discount_promocode
 from ..authentication.models import User
+
 
 
 class StoreViewSet(ViewSet):
@@ -121,6 +131,46 @@ class ProductViewSet(ViewSet):
             products = []
 
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
+
+    # @swagger_auto_schema(
+    #     request_body=CommentCreateSerializer(),
+    #     responses={201: openapi.Response(description='Comment created')},
+    #     tags=['Product']
+    # )
+    # def create_comment(self, request):
+    #     data = request.data
+    #
+    #     if not request.user.is_authenticated:
+    #         return Response({'error': 'User not authenticated'}, status=status.HTTP_400_BAD_REQUEST)
+    #
+    #     product = Product.objects.filter(id=data.get('id')).first()
+    #     if product:
+    #         new_rating = 0
+    #         # product_comment = None
+    #         if data.get('rating'):
+    #             new_rating = round((product.rating * product.rating_count + int(data.get('rating'))
+    #                                 ) / (product.rating_count + 1), ndigits=1)
+    #             product.rating = new_rating
+    #             product.rating_count += 1
+    #             product.save()
+    #
+    #         elif data.get('images'):
+    #             print("Images: ", len(data.get('images')))
+    #             product_comment = ProductComment(product=product, user=request.user, rating=new_rating,
+    #                                              comment=data.get('comment', ""))
+    #             product_comment.save()
+    #             for image in data.get('images'):
+    #                 print("Image: ", image)
+    #                 print("product: ", product_comment)
+    #                 comm_image = CommentImage(comment=product_comment, image=image)
+    #                 comm_image.save()
+    #         else:
+    #             return Response(
+    #                 data={'result': '', 'error': 'Rating, picture and comment were not sent', 'ok': False},
+    #                 status=status.HTTP_400_BAD_REQUEST
+    #             )
+    #
+    #     return Response(data={'result': '', 'error': 'Product not found'}, status=status.HTTP_404_NOT_FOUND)
 
 
 class CheckPromoCodeView(ViewSet):

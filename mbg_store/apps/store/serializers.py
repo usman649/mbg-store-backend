@@ -89,6 +89,17 @@ class ProductOrderSerializer(serializers.Serializer):
         validated_data['status'] = validated_data['status']
         return super(OrderSerializer, self).update(instance, validated_data)
 
+class OrderItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OrderItem
+        fields = ('id', 'order', 'product', 'quantity')
+
+
+class CommentCreateSerializer(serializers.Serializer):
+    id = serializers.IntegerField(required=True)
+    rating = serializers.IntegerField(required=False)
+    comment = serializers.CharField(max_length=300, required=False)
+    images = serializers.ListField(child=serializers.FileField(required=False), required=False)
 
 class CreatedOrderSerializer(serializers.Serializer):
     type = serializers.ChoiceField(choices=ORDER_TYPE_CHOICES)

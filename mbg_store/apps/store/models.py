@@ -105,6 +105,31 @@ class ProductImage(models.Model):
         verbose_name_plural = "ProductImages"
 
 
+class ProductComment(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="product_comments")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="user_comments")
+    rating = models.FloatField(default=0)
+    comment = models.TextField(max_length=300)
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.id}"
+
+
+class CommentImage(models.Model):
+    comment = models.ForeignKey(ProductComment, on_delete=models.CASCADE, related_name="comment_images")
+    image = models.FileField(upload_to='comment_images/')
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.id}"
+
+
 class Order(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
