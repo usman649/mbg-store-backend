@@ -5,7 +5,7 @@ from rest_framework.routers import DefaultRouter
 router = DefaultRouter()
 
 urlpatterns = [
-    path('store/shipping/create/', ShippingAddressViewSet.as_view({'post': 'create'}))
+    path('store/shipping/', ShippingAddressViewSet.as_view({'post': 'create'}))
 ]
 
 urlpatterns += router.urls
