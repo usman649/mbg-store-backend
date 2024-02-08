@@ -157,7 +157,40 @@ class ProductViewSet(ViewSet):
                     commit_image.save()
             return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
         else:
-            return Response({"result": '', "error": serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"result": '', "error": serializer.errors, 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['product_ids'],
+            properties={
+                'product_ids': openapi.Schema(
+                    type=openapi.TYPE_ARRAY,
+                    items=openapi.Schema(
+                        type=openapi.TYPE_INTEGER
+                    ),
+                    description='Products ids'
+                )
+            }
+        ),
+        responses={200: openapi.Response('Products successful feature or canceled')},
+        tags=['Product']
+    )
+    def featured_add_or_update(self, request):
+        data = request.data
+        user = request.user
+        product_ids = data['product_ids']
+        if not product_ids:
+            return Response({"result": '', 'error': 'No product_ids', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+        if not user.is_authenticated:
+            return Response({"result": '', 'error': 'Unauthorized', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
+        if user.toggle_featured_products(product_ids):
+            return Response({"result": "Products successful feature or canceled", 'ok': True},
+                            status=status.HTTP_200_OK)
+        else:
+            return Response({"result": '', 'error': 'Products not featured', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
 
 
 class CheckPromoCodeView(ViewSet):
