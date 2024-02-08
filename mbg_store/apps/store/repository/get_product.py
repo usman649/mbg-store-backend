@@ -1,20 +1,28 @@
-from apps.store.models import Product
+from django.core.paginator import Paginator
+from django.db.models import Count
+
+from ..models import Product
 from ..serializers import ProductSerializer
 
 
-def get_product(page_size, context, page=1, **filters):
-    offset = (page - 1) * page_size
-    query = f"SELECT *,  COUNT(*) OVER() AS total_count FROM store_product LIMIT {page_size} OFFSET {offset};"
-    products = Product.objects.filter(**filters).raw(query)
-    total_count = getattr(products[0], 'total_count', 0) if products else 0
+def get_product(context, filters=None, page=1, page_size=10):
+    if filters is None:
+        products_query = Product.objects.all()
+    else:
+        products_query = Product.objects.filter(**filters)
+    total_count = products_query.aggregate(total_count=Count('id'))['total_count']
+
+    paginator = Paginator(products_query, page_size)
+    products = paginator.get_page(page)
+
     response = {
         "totalElements": total_count,
-        "totalPages": (total_count + page_size - 1) // page_size,
+        "totalPages": paginator.num_pages,
         "size": page_size,
         "number": page,
         "numberOfElements": len(products),
-        "first": page == 1,
-        "last": page * page_size >= total_count,
+        "first": products.has_previous(),
+        "last": products.has_next() and not products.next_page_number(),
         "empty": total_count == 0,
         "content": ProductSerializer(products, many=True, context=context).data,
     }

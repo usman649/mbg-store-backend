@@ -1,3 +1,5 @@
+
+from django.db.models import Q
 from drf_yasg import openapi
 from rest_framework import status
 from apps.authentication.models import User
@@ -15,6 +17,11 @@ from .serializers import (
     OrderSerializer,
     CommentCreateSerializer
 )
+from .serializers import StoreSerializer, ProductSerializer, ProductFilterSerializer, OrderSerializer, \
+    CreatedOrderSerializer
+from .utels.check_promocode import price_with_discount_promocode
+from ..authentication.models import User
+
 
 
 class StoreViewSet(ViewSet):
@@ -41,9 +48,9 @@ class ProductViewSet(ViewSet):
         query = serializer.validated_data.get('q')
         filters = {'name__icontains': query, 'store__brand_name__icontains': query}
         if query:
-            products = get_product(10, context={"request": request}, page=int(page), **filters)
+            products = get_product(context={"request": request}, page=int(page), filters=filters)
         else:
-            products = get_product(10, context={"request": request}, page=int(page))
+            products = get_product(context={"request": request}, page=int(page))
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
@@ -51,7 +58,7 @@ class ProductViewSet(ViewSet):
         responses={200: ProductSerializer(many=True)},
         tags=['Product']
     )
-    def filter(self, request):
+    def filter_(self, request):
         serializer = ProductFilterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         page = request.query_params.get('page', 1)
@@ -92,7 +99,37 @@ class ProductViewSet(ViewSet):
         store = serializer.validated_data.get('store')
         if store is not None:
             filters['store__id__in'] = store
-        products = get_product(10, page=int(page), context={"request": request}, **filters)
+        products = get_product(page=int(page), filters=filters, context={"request": request})
+        return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        responses={200: ProductSerializer()},
+        tags=['Product']
+    )
+    def retrieve(self, request, pk):
+        product = Product.objects.filter(pk=pk).first()
+        serializer = ProductSerializer(product, context={"request": request})
+        product.view_count += 1
+        product.save(update_fields=['view_count'])
+        return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+        ],
+        operation_summary="Filter Products by Name",
+        operation_description="This endpoint filters products by their name and brand name.",
+        responses={200: "OK - Successful response"}
+    )
+    def filter_products_name(self, request):
+        queryset = request.query_params.get('q')
+        if queryset:
+            products = Product.objects.filter(name__icontains=queryset).values_list('name', flat=True)
+            stores = Store.objects.filter(brand_name__icontains=queryset).values_list('brand_name', flat=True)
+            products = list(set(products) | set(stores))
+        else:
+            products = []
+
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
     # @swagger_auto_schema(
@@ -164,44 +201,25 @@ class OrderViewSet(ViewSet):
     permission_classes = [IsAuthenticated]
 
     @swagger_auto_schema(
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            properties={
-                'type': openapi.Schema(type=openapi.TYPE_STRING),
-                'delivery_address': openapi.Schema(type=openapi.TYPE_STRING),
-                'products': openapi.Schema(
-                    type=openapi.TYPE_ARRAY,
-                    items=openapi.Schema(
-                        type=openapi.TYPE_OBJECT,
-                        properties={
-                            'product': openapi.Schema(type=openapi.TYPE_INTEGER),
-                            'quantity': openapi.Schema(type=openapi.TYPE_INTEGER),
-                        }
-                    )
-                ),
-                'promo_code': openapi.Schema(type=openapi.TYPE_STRING),
-            },
-            required=['type', 'delivery_address', 'products'],
-        ),
+        request_body=CreatedOrderSerializer(),
         responses={201: OrderSerializer()},
         tags=['Order']
+
     )
     def create(self, request):
         data = request.data
         user = request.user
-        promo_code = data.get('promo_code', None)
         user_id = User.objects.filter(id=user.id).first()
-        data['user'] = user_id.id
-        products = data['products']
-        if not products:
-            return Response({'result': '', 'error': 'No products found', 'ok': False},
+        serializer_data = CreatedOrderSerializer(data=data)
+        if serializer_data.is_valid(raise_exception=False):
+            return Response({'result': '', "error": serializer_data.errors, 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-
-        serializer = OrderSerializer(data=data)
+        serializer_data.validated_data['user_id'] = user_id
+        serializer = OrderSerializer(data=serializer_data.validated_data)
         if serializer.is_valid():
             order = serializer.save()
 
-            for product_data in products:
+            for product_data in serializer_data.validated_data['products']:
                 product_id = product_data.get('product')
                 quantity = product_data.get('quantity', 0)
                 try:
@@ -215,7 +233,7 @@ class OrderViewSet(ViewSet):
                     return Response({'result': '', 'error': 'Product not found or not enough available', 'ok': False},
                                     status=status.HTTP_400_BAD_REQUEST)
 
-            order.calculate_total_price(promocode=promo_code)
+            order.calculate_total_price(promocode=serializer_data.validated_data['promocode'] or None)
 
             return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
 
