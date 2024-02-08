@@ -116,8 +116,7 @@ class ProductOrderSerializer(serializers.Serializer):
 
     def update(self, instance, validated_data):
         validated_data['status'] = validated_data['status']
-        return super(OrderSerializer, self).update(instance, validated_data)
-
+        return super(ProductOrderSerializer, self).update(instance, validated_data)
 
 
 class CommentCreateSerializer(serializers.Serializer):
