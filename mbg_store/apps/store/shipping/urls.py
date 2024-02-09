@@ -6,7 +6,7 @@ router = DefaultRouter()
 
 urlpatterns = [
     path('store/shipping/', ShippingAddressViewSet.as_view({'post': 'create'})),
-    path('store/shipping/<int:pk>/', ShippingAddressViewSet.as_view({'get': 'delete'}))
+    path('store/shipping/<int:pk>/', ShippingAddressViewSet.as_view({'delete': 'delete'}))
 ]
 
 urlpatterns += router.urls

@@ -268,6 +268,11 @@ class UserPasswordResetView(ViewSet):
     def update_password(self, request):
         data = request.data
         user = request.user
+        if not (data.get('new_password') and data.get('old_password')):
+            return Response(
+                data={'result': '', 'errors': 'Old or new password was not sent', 'ok': False},
+                status=status.HTTP_400_BAD_REQUEST)
+
         if user:
             if user.is_authenticated:
                 user = User.objects.filter(id=user.id).first()
@@ -312,9 +317,16 @@ class UserPasswordResetView(ViewSet):
     def check_old_password(self, request):
         user = request.user
         data = request.data
+
+        if not data.get('old_password'):
+            return Response(
+                data={'result': '', 'errors': 'The old password was not sent', 'ok': False},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         if user:
             if user.is_authenticated:
-                if check_password(data['old_password'], user.password):
+                if check_password(data.get('old_password'), user.password):
                     return Response(data={'result': 'User password detected', 'ok': True}, status=status.HTTP_200_OK)
                 return Response(
                     data={'result': '', 'errors': 'User password is incorrect', 'ok': False},
