@@ -1,4 +1,5 @@
 from django.db import models
+from datetime import datetime
 
 
 class FAQ(models.Model):
@@ -15,3 +16,27 @@ class FAQ(models.Model):
 
     def __str__(self):
         return self.id
+
+
+class Visitor(models.Model):
+    ip_address = models.CharField(max_length=45)
+    device = models.CharField(max_length=300)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Visitor'
+        verbose_name_plural = 'Visitors'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.ip_address
+
+    @staticmethod
+    def get_ip_count_between_dates(start_date: datetime, end_date: datetime) -> int:
+        """
+        Get the count of IP addresses between the specified dates.
+        """
+        ip_count = Visitor.objects.filter(created_at__range=(start_date, end_date)).count()
+        return ip_count

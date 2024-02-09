@@ -1,7 +1,15 @@
+from datetime import timedelta, datetime
+from django.utils.translation import gettext_lazy as _
 from django.contrib import admin
-from .models import FAQ
+from .models import FAQ, Visitor
 
 
 @admin.register(FAQ)
 class FAQAdmin(admin.ModelAdmin):
     list_display = ('id', 'question')
+
+
+@admin.register(Visitor)
+class VisitorAdmin(admin.ModelAdmin):
+    list_display = ('id', 'ip_address', 'device')
+    list_filter = ('created_at',)
