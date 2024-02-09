@@ -1,12 +1,18 @@
 from datetime import timedelta, datetime
 from django.utils.translation import gettext_lazy as _
 from django.contrib import admin
+from .models import FAQ, AboutUs
 from .models import FAQ, Visitor
 
 
 @admin.register(FAQ)
 class FAQAdmin(admin.ModelAdmin):
-    list_display = ('id', 'question')
+    list_display = ('id', 'is_active')
+
+
+@admin.register(AboutUs)
+class AboutAdmin(admin.ModelAdmin):
+    list_display = ('id', 'phone')
 
 
 @admin.register(Visitor)
