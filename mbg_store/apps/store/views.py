@@ -137,10 +137,15 @@ class ProductViewSet(ViewSet):
         files = request.FILES.getlist('images')
         user = request.user
         data['user'] = user.id
+        if data.get('product_id'):
+            return Response(
+                data={'result': '', 'error': 'Product id not sent', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
         product = Product.objects.filter(id=data['product_id']).first()
         data['product'] = product.id
         if not user.is_authenticated:
-            return Response({"result": '', 'error': 'Not authenticated'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response(
+                data={"result": '', 'error': 'Not authenticated', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
         serializer = CommentSerializer(data=data, context={'request': request})
         if serializer.is_valid():
             commit = serializer.save()
