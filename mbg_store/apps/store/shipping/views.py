@@ -27,3 +27,24 @@ class ShippingAddressViewSet(ViewSet):
             return Response(data={'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
         return Response(data={'result': '', 'errors': serializer.errors, 'ok': False},
                         status=status.HTTP_400_BAD_REQUEST)
+
+    @swagger_auto_schema(
+        operation_description="Shipping Address deleted",
+        responses={200: openapi.Response(description="Shipping Address deleted")},
+        tags=['Shipping']
+    )
+    def delete(self, request, pk):
+        data = request.data
+        if pk:
+            deleted = ShippingAddress.objects.filter(id=pk).first()
+            if deleted:
+                deleted.delete()
+                return Response(
+                    data={'result': 'Shipping Address deleted', 'ok': True}, status=status.HTTP_200_OK
+                )
+            return Response(
+                data={'result': 'Shipping Address not fount', 'ok': False}, status=status.HTTP_404_NOT_FOUND
+            )
+        return Response(
+            data={'result': '', 'errors': 'Location id not sent', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
+        )
