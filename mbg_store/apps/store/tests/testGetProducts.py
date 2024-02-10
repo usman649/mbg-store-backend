@@ -1,8 +1,8 @@
-from datetime import datetime
+import random
 
 from django.urls import reverse
 from rest_framework import status
-from rest_framework.test import APITestCase, APIClient
+from rest_framework.test import APITestCase
 
 from ..models import Product, Store, Category
 
@@ -16,15 +16,41 @@ class ProductsTest(APITestCase):
         for i in range(10000):
             self.product = Product.objects.create(name=f"Product {i}", price=i + 50 * 100, amount_type=f'{i + 1} kg',
                                                   description='Product description',
-                                                  available=i + 20 * 10,
+                                                  available=i + 20 * 10, discount=random.randint(10, 100),
                                                   store_id=self.store.id, category_id=self.category.id)
             self.product.save()
+        self.params = {'page': 10, 'size': 20}
+        self.filter_name = {'q': 'od'}
+        self.filter_range = {'min_price': 10, "max_price": 1000}
+        self.filter_rating = {'rating__gte': 5}
 
     def test_get_products(self):
-        response = self.client.get(reverse('product-list'), format='json', params={'page': 1000})
-        response2 = self.client.get(reverse('product-list'), format='json', params={'page': 100000})
-        response3 = self.client.get(reverse('product-list'), format='json', params={'page': 1000})
-        print(response.status_code, response2.data, response3.status_code)
+        response = self.client.get(reverse('product-list'), format='json', data=self.params)
+        self.assertEqual(len(response.data['result']['content']), self.params['size'])
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
+    def test_filter_product_name(self):
+        response = self.client.post(reverse('product-filter-list'), format='json', data=self.filter_name)
+        self.assertEqual(response.data['result']['totalElements'],
+                         Product.objects.filter(name__icontains=self.filter_name['q']).count())
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
+    def test_filter_product_prise_range_error(self):
+        response = self.client.post(reverse('product-filter-list'), format='json', data=self.filter_range)
+        self.assertNotEqual(response.data['result']['totalElements'],
+                            Product.objects.filter(price__range=(
+                                self.filter_range['min_price'], self.filter_range['max_price'])).count())
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_filter_product_prise_range(self):
+        response = self.client.post(reverse('product-filter-list'), format='json', data=self.filter_range)
+        self.assertEqual(response.data['result']['totalElements'],
+                         Product.objects.filter(discount_price__range=(
+                             self.filter_range['min_price'], self.filter_range['max_price'])).count())
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_filter_product_rating(self):
+        response = self.client.post(reverse('product-filter-list'), format='json', data=self.filter_rating)
+        self.assertEqual(response.data['result']['totalElements'],
+                         Product.objects.filter(rating__gte=self.filter_rating['rating__gte']).count())
+        self.assertEqual(response.status_code, status.HTTP_200_OK)

@@ -23,8 +23,8 @@ def get_product(context, filters=None, page=1, page_size=10):
         "size": page_size,
         "number": page,
         "numberOfElements": len(products),
-        "first": products.has_previous(),
-        "last": products.has_next() and not products.next_page_number(),
+        "first": not products.has_previous(),
+        "last": not products.has_next(),
         "empty": total_count == 0,
         "content": ProductSerializer(products, many=True, context=context).data,
     }
