@@ -25,7 +25,7 @@ class ShippingAddressViewSet(ViewSet):
         if serializer.is_valid():
             serializer.save()
             return Response(data={'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
-        return Response(data={'result': '', 'errors': serializer.errors, 'ok': False},
+        return Response(data={'result': '', 'error': serializer.errors, 'ok': False},
                         status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
@@ -62,8 +62,9 @@ class ShippingAddressViewSet(ViewSet):
                     data={'result': 'Shipping Address deleted', 'ok': True}, status=status.HTTP_200_OK
                 )
             return Response(
-                data={'result': 'Shipping Address not fount', 'ok': False}, status=status.HTTP_404_NOT_FOUND
+                data={'result': '', 'error': 'Shipping Address not fount', 'ok': False},
+                status=status.HTTP_404_NOT_FOUND
             )
         return Response(
-            data={'result': '', 'errors': 'Location id not sent', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
+            data={'result': '', 'error': 'Location id not sent', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
         )
