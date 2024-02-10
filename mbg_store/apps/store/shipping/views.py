@@ -1,11 +1,11 @@
 from drf_yasg import openapi
-from .models import ShippingAddress
-from rest_framework.response import Response
-from rest_framework.viewsets import ViewSet
-from drf_yasg.utils import swagger_auto_schema
-from .serializers import ShippingSerializer, ShippingCreateSerializer
-from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
+from .models import ShippingAddress
+from rest_framework.viewsets import ViewSet
+from rest_framework.response import Response
+from drf_yasg.utils import swagger_auto_schema
+from rest_framework.permissions import IsAuthenticated
+from .serializers import ShippingSerializer, ShippingCreateSerializer
 
 
 class ShippingAddressViewSet(ViewSet):
@@ -29,12 +29,31 @@ class ShippingAddressViewSet(ViewSet):
                         status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
+        operation_description="Shipping Address list",
+        responses={200: openapi.Response(description="Shipping Address list")},
+        tags=['Shipping']
+    )
+    def list(self, request):
+        shipping_list = ShippingAddress.objects.all()
+        serializer = ShippingSerializer(shipping_list, many=True)
+        return Response(
+            data={'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK
+        )
+
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'id': openapi.Schema(type=openapi.TYPE_STRING, description="Shipping Address id")
+            },
+            required=['id']
+        ),
         operation_description="Shipping Address deleted",
         responses={200: openapi.Response(description="Shipping Address deleted")},
         tags=['Shipping']
     )
-    def delete(self, request, pk):
-        data = request.data
+    def delete(self, request):
+        pk = request.data.get('id')
         if pk:
             deleted = ShippingAddress.objects.filter(id=pk).first()
             if deleted:
