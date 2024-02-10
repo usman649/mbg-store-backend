@@ -1,5 +1,6 @@
 from apps.authentication.models import User
 from django.db import models
+
 from .shipping.models import ShippingAddress
 
 
@@ -147,6 +148,7 @@ class Order(models.Model):
     delivery_address = models.ForeignKey(ShippingAddress, on_delete=models.CASCADE, blank=True, null=True)
     total_price = models.FloatField(default=0)
 
+    promo_code = models.ForeignKey('PromoCode', on_delete=models.PROTECT, blank=True, null=True)
     status = models.IntegerField(default=0, choices=ORDER_STATUS_CHOICES)
 
     created_at = models.DateTimeField(auto_now_add=True)
