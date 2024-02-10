@@ -112,8 +112,8 @@ class ProductFilterSerializer(serializers.Serializer):
 
 
 class ProductOrderSerializer(serializers.Serializer):
-    product = serializers.IntegerField()
-    quantity = serializers.IntegerField()
+    product = serializers.IntegerField(required=True)
+    quantity = serializers.IntegerField(required=True)
 
     def update(self, instance, validated_data):
         validated_data['status'] = validated_data['status']
