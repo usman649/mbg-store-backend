@@ -14,7 +14,7 @@ class ProductImageAdmin(admin.TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'store', 'price', 'available', 'rating', 'view_count', 'is_active')
+    list_display = ('id', 'name', 'store', 'price', 'discount_price', 'available', 'rating', 'view_count', 'is_active')
     inlines = [ProductImageAdmin]
 
 

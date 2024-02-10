@@ -75,7 +75,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'name', 'price', 'discount', 'price_with_discount', 'description', 'available',
+        fields = ['id', 'name', 'price','discount_price', 'discount', 'price_with_discount', 'description', 'available',
                   'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
 
     def get_images(self, obj):

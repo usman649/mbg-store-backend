@@ -54,7 +54,7 @@ router = routers.DefaultRouter()
 
 urlpatterns = [
     path('store/', StoreViewSet.as_view({'get': 'list'})),
-    path('store/products/', ProductViewSet.as_view({'get': 'list'})),
+    path('store/products/', ProductViewSet.as_view({'get': 'list'}), name='product-list'),
     path('store/products/<int:pk>/', ProductViewSet.as_view({'get': 'retrieve'})),
     path('store/products/feature/', ProductViewSet.as_view({'post': 'featured_add_or_update'})),
 

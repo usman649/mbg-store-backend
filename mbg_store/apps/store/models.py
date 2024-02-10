@@ -63,6 +63,7 @@ class Product(models.Model):
     amount_type = models.CharField(max_length=100)
     description = models.CharField(max_length=200)
 
+    discount_price = models.FloatField(default=0)
     available = models.PositiveIntegerField(default=0)
     discount = models.IntegerField(default=0)
 
@@ -79,6 +80,14 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        if self.discount > 0:
+            self.discount_price = self.price - self.price * self.discount / 100
+        else:
+            self.discount_price = self.price
+        super().save(*args, **kwargs)
+
 
     @property
     def price_with_discount(self):

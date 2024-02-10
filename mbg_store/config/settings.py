@@ -82,23 +82,23 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
-
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'mbgstore',
-        'USER': 'doadmin',
-        'PASSWORD': 'AVNS_R19n7uUKv-zAGGs7nXN',
-        'HOST': 'dev-do-user-11936477-0.c.db.ondigitalocean.com',
-        'PORT': 25060,
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.postgresql',
+#         'NAME': 'mbgstore',
+#         'USER': 'doadmin',
+#         'PASSWORD': 'AVNS_R19n7uUKv-zAGGs7nXN',
+#         'HOST': 'dev-do-user-11936477-0.c.db.ondigitalocean.com',
+#         'PORT': 25060,
+#     }
+# }
 
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
@@ -186,6 +186,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 #     }
 
 # ROOT_URLCONF = 'apps.authentication.urls'
+# ROOT_URLCONF = 'apps.store.urls'
 
 SWAGGER_SETTINGS = {
     'SECURITY_DEFINITIONS': {

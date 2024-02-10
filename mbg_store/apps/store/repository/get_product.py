@@ -8,8 +8,10 @@ from ..serializers import ProductSerializer
 def get_product(context, filters=None, page=1, page_size=10):
     if filters is None:
         products_query = Product.objects.all()
-    else:
+    elif type(filters) is dict:
         products_query = Product.objects.filter(**filters)
+    else:
+        products_query = Product.objects.filter(filters)
     total_count = products_query.aggregate(total_count=Count('id'))['total_count']
 
     paginator = Paginator(products_query, page_size)

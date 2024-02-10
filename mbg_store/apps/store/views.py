@@ -1,13 +1,13 @@
+from django.db.models import Q
 from drf_yasg import openapi
-from rest_framework import status
-from ..authentication.models import User
-from rest_framework.viewsets import ViewSet
-from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
-from .repository.get_product import get_product
+from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
-from .utels.check_promocode import price_with_discount_promocode
+from rest_framework.response import Response
+from rest_framework.viewsets import ViewSet
+
 from .models import Store, Product, OrderItem, Order, CommentImage
+from .repository.get_product import get_product
 from .serializers import (
     StoreSerializer,
     ProductSerializer,
@@ -17,6 +17,8 @@ from .serializers import (
     CreatedOrderSerializer,
     CommentCreateSerializer,
 )
+from .utels.check_promocode import price_with_discount_promocode
+from ..authentication.models import User
 
 
 class StoreViewSet(ViewSet):
@@ -32,6 +34,11 @@ class StoreViewSet(ViewSet):
 
 class ProductViewSet(ViewSet):
     @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+        ],
         responses={200: ProductSerializer(many=True)},
         tags=['Product']
     )
@@ -39,16 +46,21 @@ class ProductViewSet(ViewSet):
         serializer = ProductFilterSerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 10)
 
         query = serializer.validated_data.get('q')
-        filters = {'name__icontains': query, 'store__brand_name__icontains': query}
+        filters = (Q(name__icontains=query) | Q(store__brand_name__icontains=query))
         if query:
-            products = get_product(context={"request": request}, page=int(page), filters=filters)
+            products = get_product(context={"request": request}, page=int(page), filters=filters, page_size=int(size))
         else:
-            products = get_product(context={"request": request}, page=int(page))
+            products = get_product(context={"request": request}, page=int(page), page_size=int(size))
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+        ],
         request_body=ProductFilterSerializer(),
         responses={200: ProductSerializer(many=True)},
         tags=['Product']
@@ -57,6 +69,7 @@ class ProductViewSet(ViewSet):
         serializer = ProductFilterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 10)
 
         filters = {}
         q = serializer.validated_data.get('q')
@@ -70,7 +83,7 @@ class ProductViewSet(ViewSet):
         min_price = serializer.validated_data.get('min_price')
         max_price = serializer.validated_data.get('max_price')
         if min_price is not None and max_price is not None:
-            filters['price__range'] = (min_price, max_price)
+            filters['discount_price__range'] = (min_price, max_price)
 
         rating = serializer.validated_data.get('rating')
         if rating is not None:
@@ -94,7 +107,7 @@ class ProductViewSet(ViewSet):
         store = serializer.validated_data.get('store')
         if store is not None:
             filters['store__id__in'] = store
-        products = get_product(page=int(page), filters=filters, context={"request": request})
+        products = get_product(page=int(page), filters=filters, context={"request": request}, page_size=int(size))
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
