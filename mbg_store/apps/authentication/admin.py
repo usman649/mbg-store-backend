@@ -9,11 +9,6 @@ class UserAdminForm(forms.ModelForm):
         model = User
         fields = '__all__'
 
-    class UserAdminForm(forms.ModelForm):
-        class Meta:
-            model = User
-            fields = '__all__'
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         instance = kwargs.get('instance')
@@ -21,9 +16,9 @@ class UserAdminForm(forms.ModelForm):
             if instance.featured_products:
                 featured_products = Product.objects.filter(id__in=instance.featured_products.all())
             else:
-                featured_products = []
+                featured_products = Product.objects.none()
         else:
-            featured_products = None
+            featured_products = Product.objects.none()
 
         self.fields['featured_products'] = forms.ModelMultipleChoiceField(queryset=featured_products, required=False)
 
