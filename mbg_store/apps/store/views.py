@@ -255,10 +255,10 @@ class OrderViewSet(ViewSet):
         user = request.user
         user_id = User.objects.filter(id=user.id).first()
         serializer_data = CreatedOrderSerializer(data=data)
-        if serializer_data.is_valid(raise_exception=False):
+        if not serializer_data.is_valid():
             return Response({'result': '', "error": serializer_data.errors, 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-        serializer_data.validated_data['user_id'] = user_id
+        serializer_data.validated_data['user'] = user_id.id
         serializer = OrderSerializer(data=serializer_data.validated_data)
         if serializer.is_valid():
             order = serializer.save()
@@ -266,18 +266,20 @@ class OrderViewSet(ViewSet):
             for product_data in serializer_data.validated_data['products']:
                 product_id = product_data.get('product')
                 quantity = product_data.get('quantity', 0)
-                try:
-                    product = Product.objects.filter(id=product_id, available__gte=quantity).first()
-                    product.available -= quantity
-                    product.save(update_fields=['available'])
-                    order_item = OrderItem(order=order, product=product, quantity=quantity)
-                    order_item.save()
-                except Product.DoesNotExist:
-                    order.delete()
-                    return Response({'result': '', 'error': 'Product not found or not enough available', 'ok': False},
-                                    status=status.HTTP_400_BAD_REQUEST)
 
-            order.calculate_total_price(promocode=serializer_data.validated_data['promocode'] or None)
+                product = Product.objects.filter(id=product_id, available__gte=quantity).first()
+                if product is None:
+                    return Response(
+                        {'result': '',
+                         "error": 'The product quantity is less than the requested quantity or the product is not available.',
+                         'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+                product.available -= quantity
+                order.save()
+                product.save(update_fields=['available'])
+                order_item = OrderItem(order_id=order.id, product=product, quantity=quantity)
+                order_item.save()
+                order.calculate_total_price(promocode=serializer_data.validated_data.get('promocode' or None))
 
             return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
 

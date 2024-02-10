@@ -75,7 +75,8 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'name', 'price','discount_price', 'discount', 'price_with_discount', 'description', 'available',
+        fields = ['id', 'name', 'price', 'discount_price', 'discount', 'price_with_discount', 'description',
+                  'available',
                   'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
 
     def get_images(self, obj):
@@ -130,4 +131,4 @@ class CreatedOrderSerializer(serializers.Serializer):
     type = serializers.ChoiceField(choices=ORDER_TYPE_CHOICES)
     products = ProductOrderSerializer(many=True)
     promo_code = serializers.CharField(required=False, allow_blank=True)
-    delivery_address = ShippingSerializer(required=False)
+    delivery_address = serializers.IntegerField(required=False)
