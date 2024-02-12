@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from .shipping.serializers import ShippingSerializer
-from .models import Store, Product, ProductImage, Order, OrderItem, ORDER_TYPE_CHOICES, ProductComment, CommentImage
+from .models import Store, Product, ProductImage, Order, OrderItem, ORDER_TYPE_CHOICES, ProductComment, CommentImage, \
+    PromoCode
 
 
 # -----------------------------------------------Default serializers----------------------------------------------------
@@ -85,10 +86,18 @@ class ProductSerializer(serializers.ModelSerializer):
         return serializer.data
 
 
+class PromoCodeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PromoCode
+        fields = ('promocode',)
+
+
 class OrderSerializer(serializers.ModelSerializer):
+    promo_code = PromoCodeSerializer(read_only=True)
+
     class Meta:
         model = Order
-        fields = ('id', 'user', 'type', 'delivery_address', 'total_price', 'status')
+        fields = ('id', 'user', 'type', 'delivery_address', 'total_price', 'status','promo_code')
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -130,5 +139,5 @@ class CommentCreateSerializer(serializers.Serializer):
 class CreatedOrderSerializer(serializers.Serializer):
     type = serializers.ChoiceField(choices=ORDER_TYPE_CHOICES)
     products = ProductOrderSerializer(many=True)
-    promo_code = serializers.CharField(required=False, allow_blank=True)
+    promocode = serializers.CharField(required=False, allow_blank=True)
     delivery_address = serializers.IntegerField(required=False)

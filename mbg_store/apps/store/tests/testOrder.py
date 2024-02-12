@@ -11,60 +11,45 @@ from ...authentication.models import User
 
 
 class OrderTest(APITestCase):
-    def setUp(self):
-        self.store = Store.objects.create(legal_name="Test Store", description="Test Store",
-                                          logo='media/store/download_1.jpg')
-        self.store.save()
-        self.category = Category.objects.create(name='Test Category')
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.store = Store.objects.create(legal_name="Test Store", description="Test Store",
+                                         logo='media/store/download_1.jpg')
+        cls.category = Category.objects.create(name='Test Category')
+        cls.promocode = PromoCode.objects.create(discount=100, start_date=datetime.now(),
+                                                 end_date=datetime.now() + timedelta(days=1))
         for i in range(10):
-            self.product = Product.objects.create(name=f"Product {i}", price=i + 50 * 100, amount_type=f'{i + 1} kg',
-                                                  description='Product description',
-                                                  available=i + 20 * 10, discount=random.randint(10, 100),
-                                                  store_id=self.store.id, category_id=self.category.id)
-            self.product.save()
-            self.promocode = PromoCode.objects.create(discount=30, start_date=datetime.now(),
-                                                      end_date=datetime.now() + timedelta(days=1))
-        self.user = User.objects.create(phone_number='+998901234567', password='root', is_verified=True)
-        # self.access_token = self.client.post(reverse('login'), {'phone_number': '+998901234567', 'password': 'root'},
-        #                                      format='json')
+            Product.objects.create(
+                name=f"Product {i}",
+                price=(i + 1) * 50 * 100,
+                amount_type=f'{i + 1} kg',
+                description=f'Product {i} description',
+                available=1000,
+                discount=i * 10,
+                store_id=cls.store.id,
+                category_id=cls.category.id
+            )
+        cls.user = User.objects.create(phone_number='+998901234567', password='root', is_verified=True)
+
+    def setUp(self):
         self.client.force_authenticate(user=self.user)
         self.data = {
             "type": "D",
             "products": [
-                {
-                    "product": random.randint(0, 10),
-                    "quantity": random.randint(1, 10)
-                },
-                {
-                    "product": random.randint(0, 10),
-                    "quantity": random.randint(1, 10)
-                }
-            ],
+                {"product": random.randint(1, 10), "quantity": random.randint(1, 10)},
+                {"product": random.randint(1, 10), "quantity": random.randint(1, 10)}
+            ]
         }
         self.invalid_data = {
             "type": "D",
-            "products": [
-                {
-                    "product": random.randint(0, 10)
-                },
-                {
-                    "product": random.randint(0, 10),
-                    "quantity": random.randint(1, 10)
-                }
-            ],
+            "products": [{"product": random.randint(0, 10)},
+                         {"product": random.randint(0, 10), "quantity": random.randint(1, 10)}],
         }
-
         self.invalid_data2 = {
             "type": "D",
-            "products": [
-                {
-                    "quantity": random.randint(1, 10)
-                },
-                {
-                    "product": random.randint(0, 10),
-                    "quantity": random.randint(1, 10)
-                }
-            ],
+            "products": [{"quantity": random.randint(1, 10)},
+                         {"product": random.randint(0, 10), "quantity": random.randint(1, 10)}],
         }
 
     def test_order_creation(self):
@@ -91,3 +76,24 @@ class OrderTest(APITestCase):
         self.client.force_authenticate(user=None)
         response = self.client.post(reverse('order-create'), format='json', data=self.data)
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_order_creation_promocode(self):
+        self.data['promocode'] = self.promocode.promocode
+        response = self.client.post(reverse('order-create'), format='json', data=self.data)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data['result']['total_price'], 0.0)
+
+    def test_order_creation_invalid_promocode(self):
+        self.data['promocode'] = 'C74MUTHPCO'
+        response = self.client.post(reverse('order-create'), format='json', data=self.data)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertNotEquals(response.data['result']['total_price'], 0)
+
+    @classmethod
+    def tearDownClass(cls):
+        Product.objects.all().delete()
+        cls.store.delete()
+        cls.category.delete()
+        cls.promocode.delete()
+        cls.user.delete()
+        super().tearDownClass()
