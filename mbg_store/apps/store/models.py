@@ -171,7 +171,6 @@ class Order(models.Model):
         if promocode:
             total_price = price_with_discount_promocode(promocode, total_sum)
             if total_price.get('ok'):
-                print(total_price.get('response'))
                 self.total_price = total_price.get('response')
             else:
                 self.total_price = total_sum
