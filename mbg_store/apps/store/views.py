@@ -158,12 +158,18 @@ class ProductViewSet(ViewSet):
             return Response(
                 data={"result": '', 'error': 'Not authenticated', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
 
-        if int(data.get('rating')) > 5:
+        if int(data.get('rating')) > 5 or int(data.get('rating')) < 0:
             return Response(
-                data={'result': '', 'error': 'Rating too high', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
+                data={'result': '', 'error': 'The rating cannot be less than zero or greater than five', 'ok': False},
+                status=status.HTTP_400_BAD_REQUEST
             )
 
         product = Product.objects.filter(id=data['product_id']).first()
+        if not product:
+            return Response(
+                data={'result': '', 'error': 'This product is not available', 'ok': False},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         data['product'] = product.id
         serializer = CommentSerializer(data=data, context={'request': request})
         if serializer.is_valid():
@@ -179,7 +185,7 @@ class ProductViewSet(ViewSet):
                 for file in files:
                     commit_image = CommentImage.objects.create(image=file, comment=commit)
                     commit_image.save()
-            return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
+            return Response({"result": serializer.data, "ok": True}, status=status.HTTP_201_CREATED)
         else:
             return Response({"result": '', "error": serializer.errors, 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
