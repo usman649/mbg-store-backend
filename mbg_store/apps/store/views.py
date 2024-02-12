@@ -288,8 +288,7 @@ class OrderViewSet(ViewSet):
             for product, quantity in products_to_update:
                 product.available -= quantity
                 product.save(update_fields=['available'])
-
-            order.calculate_total_price(promocode=serializer_data.validated_data.get('promocode' or None))
+            order.calculate_total_price(promocode=serializer_data.validated_data.get('promo_code' or None))
 
             return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
 

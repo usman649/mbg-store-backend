@@ -1,4 +1,4 @@
-from apps.store.models import PromoCode
+from ..models import PromoCode
 import datetime
 
 
