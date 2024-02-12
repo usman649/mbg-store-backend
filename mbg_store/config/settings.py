@@ -39,13 +39,11 @@ INSTALLED_APPS = [
     'rest_framework',
     'drf_yasg',
     'rest_framework_simplejwt',
-    # 'apps'
 
     'apps.store',
     'apps.authentication',
     'apps.store.shipping',
     'apps.base',
-    # 'storages',
 
 ]
 
@@ -162,32 +160,6 @@ TELEGRAM_CHANNEL_ID = "-1002126509053"
 TELEGRAM_API_URL = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHANNEL_ID}&text="
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-# if DEBUG:
-#     # Add the 'django.db.backends' to the end of the 'loggers' list
-#     LOGGING = {
-#         'version': 1,
-#         'disable_existing_loggers': False,
-#         'handlers': {
-#             'console': {
-#                 'class': 'logging.StreamHandler',
-#             },
-#         },
-#         'root': {
-#             'handlers': ['console'],
-#             'level': 'DEBUG',
-#         },
-#         'loggers': {
-#             'django.db.backends': {
-#                 'handlers': ['console'],
-#                 'level': 'DEBUG',
-#                 'propagate': False,
-#             },
-#         },
-#     }
-
-# ROOT_URLCONF = 'apps.authentication.urls'
-# ROOT_URLCONF = 'apps.store.urls'
 
 SWAGGER_SETTINGS = {
     'SECURITY_DEFINITIONS': {
