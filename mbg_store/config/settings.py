@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'apps.authentication',
     'apps.store.shipping',
     'apps.base',
+    # 'storages',
 
 ]
 
@@ -205,3 +206,17 @@ SWAGGER_SETTINGS = {
     ],
     'LOGIN_URL': 'api/v1/auth/login',
 }
+if DEBUG is False:
+    AWS_ACCESS_KEY_ID = 'DO00NGMWMWCZLZEEDJWK'
+    AWS_SECRET_ACCESS_KEY = 'd9LGiBqb0fD8CrYldaO8cu8u6ay8haFNeZMT4YwIJMg'
+    AWS_STORAGE_BUCKET_NAME = 'mbgstore'
+    AWS_S3_ENDPOINT_URL = 'https://cdn-zerodev.blr1.digitaloceanspaces.com'
+    AWS_S3_CUSTOM_DOMAIN = 'cdn-zerodev.blr1.cdn.digitaloceanspaces.com/' + AWS_STORAGE_BUCKET_NAME
+
+    AWS_S3_OBJECT_PARAMETERS = {
+        'CacheControl': 'max-age=86400',
+        'ACL': 'public-read'
+    }
+
+    # Media files configuration
+    DEFAULT_FILE_STORAGE = 'config.storage_backends.MediaStorage'
