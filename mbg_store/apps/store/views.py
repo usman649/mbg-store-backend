@@ -261,25 +261,35 @@ class OrderViewSet(ViewSet):
         serializer_data.validated_data['user'] = user_id.id
         serializer = OrderSerializer(data=serializer_data.validated_data)
         if serializer.is_valid():
-            order = serializer.save()
-
+            product_lst = []
+            order_items = []
+            products_to_update = []
             for product_data in serializer_data.validated_data['products']:
                 product_id = product_data.get('product')
                 quantity = product_data.get('quantity', 0)
-
                 product = Product.objects.filter(id=product_id, available__gte=quantity).first()
-                if product is None:
-                    return Response(
-                        {'result': '',
-                         "error": 'The product quantity is less than the requested quantity or the product is not available.',
-                         'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+                if product:
+                    product_lst.append(product)
+                    products_to_update.append((product, quantity))
+                    order_items.append(OrderItem(product=product, quantity=quantity))
 
+            if len(product_lst) != len(serializer_data.validated_data['products']):
+                return Response(
+                    {'result': '',
+                     "error": 'The product quantity is less than the requested quantity or '
+                              'the product is not available.',
+                     'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+            order = serializer.save()
+            for order_item in order_items:
+                order_item.order_id = order.id
+            OrderItem.objects.bulk_create(order_items)
+
+            for product, quantity in products_to_update:
                 product.available -= quantity
-                order.save()
                 product.save(update_fields=['available'])
-                order_item = OrderItem(order_id=order.id, product=product, quantity=quantity)
-                order_item.save()
-                order.calculate_total_price(promocode=serializer_data.validated_data.get('promocode' or None))
+
+            order.calculate_total_price(promocode=serializer_data.validated_data.get('promocode' or None))
 
             return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
 
