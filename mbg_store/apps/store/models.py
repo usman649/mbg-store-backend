@@ -3,7 +3,6 @@ from django.db import models
 
 from .shipping.models import ShippingAddress
 
-
 from .utels.generate_promo_code import generate_promo_code
 
 ORDER_STATUS_CHOICES = (
@@ -89,7 +88,6 @@ class Product(models.Model):
             self.discount_price = self.price
         super().save(*args, **kwargs)
 
-
     @property
     def price_with_discount(self):
         if self.discount > 0:
@@ -161,18 +159,16 @@ class Order(models.Model):
         verbose_name = "Order"
         verbose_name_plural = "Orders"
 
-    # @staticmethod
     def calculate_total_price(self, promocode=None):
         from .utels.check_promocode import price_with_discount_promocode
         order_items = OrderItem.objects.filter(order=self)
 
         total_sum = sum(item.quantity * item.product.price_with_discount for item in order_items)
-
         if promocode:
             total_price = price_with_discount_promocode(promocode, total_sum)
             if total_price.get('ok'):
-                print(total_price.get('response'))
                 self.total_price = total_price.get('response')
+                self.promo_code_id = total_price.get('data').id
             else:
                 self.total_price = total_sum
         else:
