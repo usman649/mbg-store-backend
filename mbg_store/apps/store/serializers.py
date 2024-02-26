@@ -1,10 +1,16 @@
 from rest_framework import serializers
 from .shipping.serializers import ShippingSerializer
 from .models import Store, Product, ProductImage, Order, OrderItem, ORDER_TYPE_CHOICES, ProductComment, CommentImage, \
-    PromoCode
+    PromoCode, Category
 
 
 # -----------------------------------------------Default serializers----------------------------------------------------
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ['id', 'name', 'icone', 'image']
+
 
 class CommentImageSerializer(serializers.ModelSerializer):
     class Meta:
@@ -77,7 +83,7 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = ['id', 'name', 'price', 'discount_price', 'discount', 'price_with_discount', 'description',
-                  'available',
+                  'available','namer_sales',
                   'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
 
     def get_images(self, obj):
@@ -97,7 +103,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ('id', 'user', 'type', 'delivery_address', 'total_price', 'status','promo_code')
+        fields = ('id', 'user', 'type', 'delivery_address', 'total_price', 'status', 'promo_code')
 
 
 class OrderItemSerializer(serializers.ModelSerializer):

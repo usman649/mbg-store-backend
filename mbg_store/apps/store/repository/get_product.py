@@ -7,7 +7,7 @@ from ..serializers import ProductSerializer
 
 def get_product(context, filters=None, page=1, page_size=10):
     if filters is None:
-        products_query = Product.objects.all()
+        products_query = Product.objects.filter(is_active=True)
     elif type(filters) is dict:
         products_query = Product.objects.filter(**filters)
     else:
