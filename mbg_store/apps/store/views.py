@@ -3,25 +3,67 @@ import json
 from django.db.models import Q, Count
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-from rest_framework import status
+from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
-from .models import Store, Product, OrderItem, Order, CommentImage
+from .models import Store, Product, OrderItem, Order, CommentImage, Category
 from .repository.get_product import get_product
+
 from .repository.get_filter_by_order import get_filter_by_order
+
+from .repository.get_product_by_discount import get_product_by_discount
+from .repository.get_popular_products import get_popular_products
 from .serializers import (
     StoreSerializer,
     ProductSerializer,
+    ProductDetailSerializer,
     ProductFilterSerializer,
     OrderSerializer,
     CommentSerializer,
     CreatedOrderSerializer,
     CommentCreateSerializer,
+    CategorySerializer
 )
 from .utels.check_promocode import price_with_discount_promocode
 from ..authentication.models import User
+
+
+class CategoryViewSet(viewsets.ViewSet):
+
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+        ],
+        responses={200: CategorySerializer(many=True)},
+        tags=['Category']
+    )
+    def get_all_categories(self, request):
+        query = request.GET.get('q')
+        size = request.GET.get('size')
+        if size is not None:
+            try:
+                size = int(size)
+                if size <= 0:
+                    return Response({'result': '', 'error': 'Size should be greater than 0', 'ok': False},
+                                    status=status.HTTP_400_BAD_REQUEST)
+            except ValueError:
+                return Response({'result': '', 'error': 'Size should be an integer', 'ok': False},
+                                status=status.HTTP_400_BAD_REQUEST)
+        if query == 'popular':
+            if size is not None:
+                categories = Category.objects.filter(is_popular=True)[:int(size)]
+            else:
+                categories = Category.objects.filter(is_popular=False)
+        else:
+            if size is not None:
+                categories = Category.objects.all()[:int(size)]
+            else:
+                categories = Category.objects.all()
+        serializer = CategorySerializer(categories, many=True)
+        return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
 
 class StoreViewSet(ViewSet):
@@ -119,7 +161,7 @@ class ProductViewSet(ViewSet):
     )
     def retrieve(self, request, pk):
         product = Product.objects.filter(pk=pk).first()
-        serializer = ProductSerializer(product, context={"request": request})
+        serializer = ProductDetailSerializer(product, context={"request": request})
         product.view_count += 1
         product.save(update_fields=['view_count'])
 
@@ -230,6 +272,34 @@ class ProductViewSet(ViewSet):
             return Response({"result": '', 'error': 'Products not featured', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
 
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+        ],
+        responses={200: ProductSerializer(many=True)},
+        tags=['Product']
+    )
+    def get_discount_product(self, request):
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 10)
+        products = get_product_by_discount(context={"request": request}, page=int(page), page_size=int(size))
+        return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+        ],
+        responses={200: ProductSerializer(many=True)},
+        tags=['Product']
+    )
+    def get_popular_products(self, request):
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 10)
+        products = get_popular_products(context={"request": request}, page=int(page), page_size=int(size))
+        return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
+
 
 class CheckPromoCodeView(ViewSet):
     @swagger_auto_schema(
@@ -300,8 +370,9 @@ class OrderViewSet(ViewSet):
             OrderItem.objects.bulk_create(order_items)
 
             for product, quantity in products_to_update:
+                product.namer_sales += quantity
                 product.available -= quantity
-                product.save(update_fields=['available'])
+                product.save(update_fields=['available', 'namer_sales'])
             order.calculate_total_price(promocode=serializer_data.validated_data.get('promocode' or None))
 
             return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)

@@ -43,6 +43,10 @@ class Store(models.Model):
 
 class Category(models.Model):
     name = models.CharField(max_length=100)
+    icone = models.ImageField(upload_to="icone", null=True, blank=True)
+    image = models.ImageField(upload_to="image", null=True, blank=True)
+
+    is_popular = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -64,6 +68,7 @@ class Product(models.Model):
     description = models.CharField(max_length=200)
 
     discount_price = models.FloatField(default=0)
+    namer_sales = models.IntegerField(default=0)
     available = models.PositiveIntegerField(default=0)
     discount = models.IntegerField(default=0)
 
