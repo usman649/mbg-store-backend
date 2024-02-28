@@ -1,6 +1,4 @@
-import json
-
-from django.db.models import Q, Count
+from django.db.models import Q
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status, viewsets
@@ -9,12 +7,9 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
 from .models import Store, Product, OrderItem, Order, CommentImage, Category
-from .repository.get_product import get_product
-
-from .repository.get_filter_by_order import get_filter_by_order
-
-from .repository.get_product_by_discount import get_product_by_discount
 from .repository.get_popular_products import get_popular_products
+from .repository.get_product import get_product
+from .repository.get_product_by_discount import get_product_by_discount
 from .serializers import (
     StoreSerializer,
     ProductSerializer,
@@ -165,11 +160,7 @@ class ProductViewSet(ViewSet):
         product.view_count += 1
         product.save(update_fields=['view_count'])
 
-        a = get_filter_by_order(pk)
-        return Response(
-            {"result": serializer.data, "related_products": a,
-             "ok": True},
-            status=status.HTTP_200_OK)
+        return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         manual_parameters=[

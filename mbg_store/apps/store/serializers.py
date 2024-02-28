@@ -12,6 +12,7 @@ from .models import (
     PromoCode,
     Category)
 from .repository.get_comparison_products import get_comparison_products
+from .repository.get_filter_by_order import get_filter_by_order
 
 
 # -----------------------------------------------Default serializers----------------------------------------------------
@@ -120,6 +121,8 @@ class ProductDetailSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         data['comparison_products'] = ProductSerializer(get_comparison_products(instance.name, instance.id),
                                                         many=True, context=self.context).data
+        data['related_products'] = ProductSerializer(get_filter_by_order(instance.id), many=True,
+                                                     context=self.context).data
         return data
 
 
