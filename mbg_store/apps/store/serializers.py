@@ -1,7 +1,17 @@
 from rest_framework import serializers
-from .shipping.serializers import ShippingSerializer
-from .models import Store, Product, ProductImage, Order, OrderItem, ORDER_TYPE_CHOICES, ProductComment, CommentImage, \
-    PromoCode, Category
+
+from .models import (
+    Store,
+    Product,
+    ProductImage,
+    Order,
+    OrderItem,
+    ORDER_TYPE_CHOICES,
+    ProductComment,
+    CommentImage,
+    PromoCode,
+    Category)
+from .repository.get_comparison_products import get_comparison_products
 
 
 # -----------------------------------------------Default serializers----------------------------------------------------
@@ -83,13 +93,34 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = ['id', 'name', 'price', 'discount_price', 'discount', 'price_with_discount', 'description',
-                  'available','namer_sales',
+                  'available', 'namer_sales',
                   'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
 
     def get_images(self, obj):
         queryset = obj.product_images.all()
         serializer = ProductImageSerializer(queryset, many=True, context=self.context)
         return serializer.data
+
+
+class ProductDetailSerializer(serializers.ModelSerializer):
+    images = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Product
+        fields = ['id', 'name', 'price', 'discount_price', 'discount', 'price_with_discount', 'description',
+                  'available', 'namer_sales',
+                  'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
+
+    def get_images(self, obj):
+        queryset = obj.product_images.all()
+        serializer = ProductImageSerializer(queryset, many=True, context=self.context)
+        return serializer.data
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['comparison_products'] = ProductSerializer(get_comparison_products(instance.name, instance.id),
+                                                        many=True, context=self.context).data
+        return data
 
 
 class PromoCodeSerializer(serializers.ModelSerializer):

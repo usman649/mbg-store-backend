@@ -13,6 +13,7 @@ from .repository.get_popular_products import get_popular_products
 from .serializers import (
     StoreSerializer,
     ProductSerializer,
+    ProductDetailSerializer,
     ProductFilterSerializer,
     OrderSerializer,
     CommentSerializer,
@@ -155,7 +156,7 @@ class ProductViewSet(ViewSet):
     )
     def retrieve(self, request, pk):
         product = Product.objects.filter(pk=pk).first()
-        serializer = ProductSerializer(product, context={"request": request})
+        serializer = ProductDetailSerializer(product, context={"request": request})
         product.view_count += 1
         product.save(update_fields=['view_count'])
         return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
