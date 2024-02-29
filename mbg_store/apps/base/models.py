@@ -64,7 +64,7 @@ class Visitor(models.Model):
 
 class Banner(models.Model):
     name = models.CharField(max_length=150)
-    logo = models.ImageField(upload_to='banner_images/')
+    image = models.ImageField(upload_to='banner_images/')
     link = models.URLField()
     is_published = models.BooleanField(default=True)
 
