@@ -300,6 +300,11 @@ class ProductViewSet(ViewSet):
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('location', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+        ],
         responses={200: ProductSerializer(many=True)},
         tags=['Product']
     )
