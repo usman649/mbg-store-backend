@@ -60,16 +60,3 @@ class Visitor(models.Model):
         """
         ip_count = Visitor.objects.filter(created_at__range=(start_date, end_date)).count()
         return ip_count
-
-
-class Banner(models.Model):
-    name = models.CharField(max_length=150)
-    image = models.ImageField(upload_to='banner_images/')
-    link = models.URLField()
-    is_published = models.BooleanField(default=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def __str__(self):
-        return self.name
