@@ -25,6 +25,9 @@ class Store(models.Model):
     logo = models.ImageField(upload_to="store")
     customers_count = models.IntegerField(default=0)
     around_the_clock = models.BooleanField(default=False)
+    location_name = models.CharField(max_length=100, null=True, blank=True)
+    length = models.CharField(max_length=20, null=True, blank=True)
+    longitude = models.CharField(max_length=20, null=True, blank=True)
 
     rating = models.FloatField(default=5)
     rating_count = models.IntegerField(default=1)
