@@ -99,7 +99,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'name', 'price', 'discount_price', 'discount', 'price_with_discount', 'description',
+        fields = ['id', 'name', 'price', 'discount_price', 'discount', 'description',
                   'available', 'number_of_sales',
                   'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
 
@@ -159,10 +159,11 @@ class ProductFilterSerializer(serializers.Serializer):
     min_price = serializers.FloatField(required=False)
     max_price = serializers.FloatField(required=False)
     rating = serializers.FloatField(required=False)
-    discount = serializers.IntegerField(required=False)
+    available = serializers.BooleanField(required=False)
     free_shipping = serializers.BooleanField(required=False)
     pickup = serializers.BooleanField(required=False)
     around_the_clock = serializers.BooleanField(required=False)
+    discount = serializers.ListSerializer(child=serializers.IntegerField(), required=False)
     store = serializers.ListSerializer(child=serializers.IntegerField(), required=False)
 
 

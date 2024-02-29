@@ -100,18 +100,23 @@ class ProductViewSet(ViewSet):
         manual_parameters=[
             openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
             openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('sort', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
         ],
         request_body=ProductFilterSerializer(),
         responses={200: ProductSerializer(many=True)},
         tags=['Product']
     )
     def filter_(self, request):
+        sort = request.GET.get('sort')
         serializer = ProductFilterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
 
         filters = {}
+        available = serializer.validated_data.get('available')
+        if available:
+            filters['available__gt'] = 0
         q = serializer.validated_data.get('q')
         if q:
             filters['name__icontains'] = q
@@ -131,8 +136,7 @@ class ProductViewSet(ViewSet):
 
         discount = serializer.validated_data.get('discount')
         if discount is not None:
-            filters['discount__gte'] = discount
-
+            filters['discount__in'] = discount
         free_shipping = serializer.validated_data.get('free_shipping')
         if free_shipping is not None:
             filters['free_shipping'] = free_shipping
@@ -147,7 +151,8 @@ class ProductViewSet(ViewSet):
         store = serializer.validated_data.get('store')
         if store is not None:
             filters['store__id__in'] = store
-        products = get_product(page=int(page), filters=filters, context={"request": request}, page_size=int(size))
+        products = get_product(page=int(page), filters=filters, context={"request": request}, page_size=int(size),
+                               sort=sort)
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
@@ -188,11 +193,7 @@ class ProductViewSet(ViewSet):
     )
     def create_comment(self, request):
         data = request.data
-        print("=" * 100)
-        print(request.headers)
-        print("=" * 100)
         files = request.FILES.getlist('images')
-        print(files)
         user = request.user
         if not data.get('product_id'):
             return Response(
