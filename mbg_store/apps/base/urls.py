@@ -3,5 +3,6 @@ from .views import BaseViewSet
 
 urlpatterns = [
     path('base/faq/', BaseViewSet.as_view({'get': 'faq_list'})),
-    path('base/about/', BaseViewSet.as_view({'get': 'about_us'}))
+    path('base/about/', BaseViewSet.as_view({'get': 'about_us'})),
+    path('base/banner/', BaseViewSet.as_view({'get': 'list_banners'}))
 ]
