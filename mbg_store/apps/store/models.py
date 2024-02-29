@@ -68,7 +68,7 @@ class Product(models.Model):
     description = models.CharField(max_length=200)
 
     discount_price = models.FloatField(default=0)
-    namer_sales = models.IntegerField(default=0)
+    number_of_sales = models.IntegerField(default=0)
     available = models.PositiveIntegerField(default=0)
     discount = models.IntegerField(default=0)
 
@@ -123,6 +123,7 @@ class ProductComment(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="product_comments")
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="user_comments")
     rating = models.FloatField(default=0)
+    name = models.CharField(max_length=100, blank=True, null=True)
     comment = models.TextField(max_length=300, null=True, blank=True)
     is_active = models.BooleanField(default=True)
 

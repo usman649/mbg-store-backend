@@ -1,3 +1,4 @@
+from django.db.models import Count
 from rest_framework import serializers
 
 from .models import (
@@ -18,9 +19,14 @@ from .repository.get_filter_by_order import get_filter_by_order
 # -----------------------------------------------Default serializers----------------------------------------------------
 
 class CategorySerializer(serializers.ModelSerializer):
+    count_product = serializers.SerializerMethodField()
+
     class Meta:
         model = Category
-        fields = ['id', 'name', 'icone', 'image']
+        fields = ['id', 'name', 'icone', 'image', 'count_product']
+
+    def get_count_product(self, instance):
+        return instance.products_categories.aggregate(count=Count('id'))['count']
 
 
 class CommentImageSerializer(serializers.ModelSerializer):
@@ -45,7 +51,7 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductComment
-        fields = ('id', 'user', 'product', 'rating', 'comment', 'images')
+        fields = ('id', 'user', 'name','product', 'rating', 'comment', 'images')
 
     def get_images(self, obj):
         queryset = obj.comment_images.all()
@@ -94,7 +100,7 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = ['id', 'name', 'price', 'discount_price', 'discount', 'price_with_discount', 'description',
-                  'available', 'namer_sales',
+                  'available', 'number_of_sales',
                   'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
 
     def get_images(self, obj):
@@ -109,7 +115,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = ['id', 'name', 'price', 'discount_price', 'discount', 'price_with_discount', 'description',
-                  'available', 'namer_sales',
+                  'available', 'number_of_sales',
                   'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
 
     def get_images(self, obj):

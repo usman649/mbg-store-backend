@@ -188,9 +188,12 @@ class ProductViewSet(ViewSet):
     )
     def create_comment(self, request):
         data = request.data
+        print("=" * 100)
+        print(request.headers)
+        print("=" * 100)
         files = request.FILES.getlist('images')
+        print(files)
         user = request.user
-        data['user'] = user.id
         if not data.get('product_id'):
             return Response(
                 data={'result': '', 'error': 'Product id not sent', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
@@ -211,8 +214,9 @@ class ProductViewSet(ViewSet):
                 data={'result': '', 'error': 'This product is not available', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        data['product'] = product.id
-        serializer = CommentSerializer(data=data, context={'request': request})
+        serializer = CommentSerializer(
+            data={'user': user.id, 'product': product.id, 'comment': data['comment'], 'name': data['name']},
+            context={'request': request})
         if serializer.is_valid():
             commit = serializer.save()
             if commit.rating != 0:
