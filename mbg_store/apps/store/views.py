@@ -1,11 +1,11 @@
-from django.db.models import Q
+from django.db.models import Q, F
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
-
+from .shipping.models import ShippingAddress
 from .models import Store, Product, OrderItem, Order, CommentImage, Category
 from .repository.get_popular_products import get_popular_products
 from .repository.get_product import get_product
@@ -297,6 +297,24 @@ class ProductViewSet(ViewSet):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
         products = get_popular_products(context={"request": request}, page=int(page), page_size=int(size))
+        return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        responses={200: ProductSerializer(many=True)},
+        tags=['Product']
+    )
+    def get_products_nearby(self, request):
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 10)
+        location = request.query_params.get('location', None)
+        user_location = ShippingAddress.objects.filter(id=location).first()
+        latitude = user_location.latitude
+        longitude = user_location.longitude
+        nearby_stores = Store.objects.annotate(
+            distance=(F('latitude') - latitude) ** 2 + (F('longitude') - longitude) ** 2
+        ).order_by('distance')[:5].values_list('id')
+        queryset = {'store__id__in': nearby_stores}
+        products = get_product(context={"request": request}, page=int(page), page_size=int(size), filters=queryset)
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
 
