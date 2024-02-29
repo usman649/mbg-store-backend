@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import FAQ, AboutUs
+from .models import FAQ, AboutUs, Banner
 
 
 class FAQSerializer(serializers.ModelSerializer):
@@ -14,3 +14,9 @@ class AboutUsSerializer(serializers.ModelSerializer):
         fields = ('id', 'phone', 'email', 'address', 'telegram', 'facebook',
                   'instagram', 'app_qr_image'
                   )
+
+
+class BannerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Banner
+        fields = ('name', 'link', 'logo')
