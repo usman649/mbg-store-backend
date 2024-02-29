@@ -160,10 +160,11 @@ class ProductFilterSerializer(serializers.Serializer):
     max_price = serializers.FloatField(required=False)
     rating = serializers.FloatField(required=False)
     available = serializers.BooleanField(required=False)
+    comments = serializers.BooleanField(required=False)
+    discount = serializers.ListSerializer(child=serializers.IntegerField(), required=False)
     free_shipping = serializers.BooleanField(required=False)
     pickup = serializers.BooleanField(required=False)
     around_the_clock = serializers.BooleanField(required=False)
-    discount = serializers.ListSerializer(child=serializers.IntegerField(), required=False)
     store = serializers.ListSerializer(child=serializers.IntegerField(), required=False)
 
 

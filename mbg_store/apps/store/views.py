@@ -114,6 +114,9 @@ class ProductViewSet(ViewSet):
         size = request.query_params.get('size', 10)
 
         filters = {}
+        comments = serializer.validated_data.get('comments')
+        if comments:
+            filters['product_comments__exact'] = True
         available = serializer.validated_data.get('available')
         if available:
             filters['available__gt'] = 0
@@ -136,7 +139,7 @@ class ProductViewSet(ViewSet):
 
         discount = serializer.validated_data.get('discount')
         if discount is not None:
-            filters['discount__in'] = discount
+            filters['discount__gt'] = discount
         free_shipping = serializer.validated_data.get('free_shipping')
         if free_shipping is not None:
             filters['free_shipping'] = free_shipping
