@@ -315,8 +315,8 @@ class ProductViewSet(ViewSet):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
         location_id = request.query_params.get('location_id', None)
-        latitude = float(request.query_params.get('latitude', None))
-        longitude = float(request.query_params.get('longitude', None))
+        latitude = request.query_params.get('latitude', None)
+        longitude = request.query_params.get('longitude', None)
 
         if location_id:
             shipping_address = ShippingAddress.objects.filter(id=location_id).first()
