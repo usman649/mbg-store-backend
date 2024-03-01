@@ -14,9 +14,10 @@ class AboutUsSerializer(serializers.ModelSerializer):
         fields = ('id', 'phone', 'email', 'address', 'telegram', 'facebook',
                   'instagram', 'app_qr_image'
                   )
-
+        
 
 class BannerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Banner
         fields = ('name', 'link', 'image')
+
