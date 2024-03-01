@@ -324,8 +324,8 @@ class ProductViewSet(ViewSet):
                 return Response({'result': '', 'error': 'No shipping address found', 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
             nearby_stores_ids = Store.objects.annotate(
-                distance=(F('latitude') - shipping_address.latitude) ** 2 + (
-                        F('longitude') - shipping_address.longitude) ** 2).values_list('id').order_by('distance')[:5]
+                distance=(F('latitude') - float(shipping_address.latitude)) ** 2 + (
+                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by('distance')[:5]
             query = {'store_id__in': nearby_stores_ids}
             nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
                                           page_size=int(size))
@@ -333,8 +333,8 @@ class ProductViewSet(ViewSet):
         else:
             if longitude and latitude:
                 nearby_stores_ids = Store.objects.annotate(
-                    distance=(F('latitude') - latitude) ** 2 + (
-                            F('longitude') - longitude) ** 2).values_list('id').order_by('distance')[:5]
+                    distance=(F('latitude') - float(latitude)) ** 2 + (
+                            F('longitude') - float(longitude)) ** 2).values_list('id').order_by('distance')[:5]
                 query = {'store_id__in': nearby_stores_ids}
                 nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
                                               page_size=int(size))
