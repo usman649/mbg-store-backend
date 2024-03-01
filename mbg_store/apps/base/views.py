@@ -38,4 +38,5 @@ class BaseViewSet(ViewSet):
 
         return Response(
             {'result': BannerSerializer(banners, many=True).data, 'ok': True}
+
         )
