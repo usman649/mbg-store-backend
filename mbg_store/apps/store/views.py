@@ -1,4 +1,4 @@
-from django.db.models import Q
+from django.db.models import Q, F
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status, viewsets
@@ -21,6 +21,7 @@ from .serializers import (
     CommentCreateSerializer,
     CategorySerializer
 )
+from .shipping.models import ShippingAddress
 from .utels.check_promocode import price_with_discount_promocode
 from ..authentication.models import User
 
@@ -298,6 +299,46 @@ class ProductViewSet(ViewSet):
         size = request.query_params.get('size', 10)
         products = get_popular_products(context={"request": request}, page=int(page), page_size=int(size))
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('location_id', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('latitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('longitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING)
+        ],
+        responses={200: ProductSerializer(many=True)},
+        tags=['Product']
+    )
+    def get_products_nearby(self, request):
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 10)
+        location_id = request.query_params.get('location', None)
+        latitude = request.query_params.get('latitude', None)
+        longitude = request.query_params.get('longitude', None)
+
+        if location_id:
+            shipping_address = ShippingAddress.objects.filter(id=location_id).first()
+            if not shipping_address:
+                return Response({'result': '', 'error': 'No shipping address found', 'ok': False},
+                                status=status.HTTP_400_BAD_REQUEST)
+            nearby_stores_ids = Store.objects.annotate(
+                distance=(F('latitude') - shipping_address.latitude) ** 2 + (
+                        F('longitude') - shipping_address.longitude) ** 2).values_list('id').order_by('distance')[:5]
+            query = {'store_id__in': nearby_stores_ids}
+            nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
+                                          page_size=int(size))
+            return Response({'result': nearby_products, 'ok': True}, status=status.HTTP_200_OK)
+        else:
+            if longitude and latitude:
+                nearby_stores_ids = Store.objects.annotate(
+                    distance=(F('latitude') - latitude) ** 2 + (
+                            F('longitude') - longitude) ** 2).values_list('id').order_by('distance')[:5]
+                query = {'store_id__in': nearby_stores_ids}
+                nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
+                                              page_size=int(size))
+                return Response({'result': nearby_products, 'ok': True}, status=status.HTTP_200_OK)
 
 
 class CheckPromoCodeView(ViewSet):

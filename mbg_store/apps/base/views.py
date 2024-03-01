@@ -1,9 +1,9 @@
-from .models import FAQ, AboutUs
+from .models import FAQ, AboutUs, Banner
 from rest_framework import status
 from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
-from .serializers import FAQSerializer, AboutUsSerializer
+from .serializers import FAQSerializer, AboutUsSerializer, BannerSerializer
 
 
 class BaseViewSet(ViewSet):
@@ -30,4 +30,12 @@ class BaseViewSet(ViewSet):
         serializer = AboutUsSerializer(about_us)
         return Response(
             data={'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK
+        )
+
+    @swagger_auto_schema(responses={200: BannerSerializer()}, tags=['Base'])
+    def list_banners(self, request):
+        banners = Banner.objects.filter(is_published=True)
+
+        return Response(
+            {'result': BannerSerializer(banners, many=True).data, 'ok': True}
         )
