@@ -5,7 +5,7 @@ from ..serializers import ProductSerializer
 
 
 def get_popular_products(context: dict, page=1, page_size=10):
-    products_query = Product.objects.filter(is_active=True, available__gt=0, namer_sales__gt=10).order_by(
+    products_query = Product.objects.filter(is_active=True, available__gt=0, number_of_sales__gt=10).order_by(
         '-number_of_sales')
     total_count = products_query.aggregate(total_count=Count('id'))['total_count']
 
