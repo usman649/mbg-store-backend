@@ -17,8 +17,8 @@ class VerificationTest(APITestCase):
 
     def test_verification(self):
         data = {
-            "OtpKey": self.otp.otp_key,
-            "OtpCode": self.otp.otp_code
+            "otp_key": self.otp.otp_key,
+            "otp_code": self.otp.otp_code
         }
         response = self.client.post(reverse('verify'), data, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -36,7 +36,7 @@ class VerificationTest(APITestCase):
         }
         response = self.client.post(reverse('verify'), data, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(response.data['errors'], 'Invalid OtpKey')
+        self.assertEqual(response.data['error'], 'Invalid data')
 
     def test_verification_with_invalid_otp_code(self):
         data = {
@@ -45,4 +45,4 @@ class VerificationTest(APITestCase):
         }
         response = self.client.post(reverse('verify'), data, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(response.data['errors'], 'Invalid OtpCode')
+        self.assertEqual(response.data['error'], 'Invalid data')

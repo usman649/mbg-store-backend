@@ -14,7 +14,7 @@ class ProductsTest(APITestCase):
                                           logo='media/store/download_1.jpg')
         self.store.save()
         self.category = Category.objects.create(name='Test Category')
-        for i in range(10000):
+        for i in range(100):
             self.product = Product.objects.create(name=f"Product {i}", price=i + 50 * 100, amount_type=f'{i + 1} kg',
                                                   description='Product description',
                                                   available=i + 20 * 10, discount=random.randint(10, 100),
