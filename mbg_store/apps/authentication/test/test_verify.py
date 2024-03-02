@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from apps.authentication.models import User, OTP
+from ..models import User, OTP
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -14,6 +14,8 @@ class VerificationTest(APITestCase):
         self.otp = OTP.objects.create(user=self.user)
         self.otp.expires_at = self.otp.created_at + timedelta(minutes=3)
         self.otp.save()
+
+
 
     def test_verification(self):
         data = {
