@@ -410,9 +410,9 @@ class OrderViewSet(ViewSet):
             OrderItem.objects.bulk_create(order_items)
 
             for product, quantity in products_to_update:
-                product.namer_sales += quantity
+                product.number_of_sales += quantity
                 product.available -= quantity
-                product.save(update_fields=['available', 'namer_sales'])
+                product.save(update_fields=['available', 'number_of_sales'])
             order.calculate_total_price(promocode=serializer_data.validated_data.get('promocode' or None))
 
             return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
