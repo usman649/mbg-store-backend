@@ -22,14 +22,10 @@ class VerificationTest(APITestCase):
         otp.expires_at -= timedelta(minutes=3)
         otp.save(update_fields=['expires_at'])
         response = self.client.post(url, data={'otp_key': otp.otp_key}, format='json')
-        print(response.data)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_resend_otp_expired(self):
         url = reverse('resend')
         otp = OTP.objects.get(user=self.user)
         response = self.client.post(url, data={'otp_key': otp.otp_key}, format='json')
-        print(response.data)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
-

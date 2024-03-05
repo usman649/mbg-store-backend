@@ -192,7 +192,7 @@ class FilterProductsTestCase(APITestCase):
                          Product.objects.filter(store__around_the_clock=False).count())
 
     def test_filter_store(self):
-        self.filter_store['store'] = [1, 2]
+        self.filter_store['store'] = [1, 3]
         response = self.client.post(reverse('product-filter-list'), format='json', data=self.filter_store)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data['result']['totalElements'], Product.objects.filter(store_id__in=[1, 2]).count())
+        self.assertEqual(response.data['result']['totalElements'], Product.objects.filter(store_id__in=[1, 3]).count())
