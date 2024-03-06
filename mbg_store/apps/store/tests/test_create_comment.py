@@ -13,8 +13,8 @@ class TestCreateComment(APITestCase):
                                         password='password')
         self.client.force_authenticate(user=self.user)
 
-        self.fileFp = open('media/comment_images/face3.jpg', 'rb')
-        self.fileFp2 = open('media/comment_images/ponchi.jpg', 'rb')
+        self.fileFp = open('apps/store/tests/test_media/produc.jpg', 'rb')
+        self.fileFp2 = open('apps/store/tests/test_media/p1.jpg', 'rb')
         self.comment = {
             "name": "salom",
             "product_id": 2,
