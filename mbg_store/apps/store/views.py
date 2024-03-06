@@ -226,7 +226,7 @@ class ProductViewSet(ViewSet):
             commit = serializer.save()
             if commit.rating != 0:
                 new_rating = round(
-                    (product.rating * product.rating_count + int(data.get('rating'))) / (product.rating_count + 1),
+                    (product.rating * product.rating_count + float(data.get('rating'))) / (product.rating_count + 1),
                     ndigits=1)
                 product.rating_count += 1
                 product.rating = new_rating

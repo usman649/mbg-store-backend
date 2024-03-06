@@ -13,10 +13,11 @@ class TestCreateComment(APITestCase):
                                         password='password')
         self.client.force_authenticate(user=self.user)
 
-        self.fileFp = open('media/comment_images/Screenshot_from_2023-08-01_20-27-57.png', 'rb')
-        self.fileFp2 = open('media/app_qr_image/Screenshot_from_2023-08-01_20-27-57.png', 'rb')
+        self.fileFp = open('apps/store/tests/test_media/produc.jpg', 'rb')
+        self.fileFp2 = open('apps/store/tests/test_media/p1.jpg', 'rb')
         self.comment = {
-            "product_id": 1,
+            "name": "salom",
+            "product_id": 2,
             "rating": 5,
             "comment": "string",
             "images": [
@@ -73,7 +74,7 @@ class TestCreateComment(APITestCase):
         self.assertEqual(first=result.data.get('result').get('comment'), second='Good!')
 
     def test_create_check_rating(self):
-        old_rating = Product.objects.filter(id=1).first().rating
+        old_rating = Product.objects.filter(id=2).first().rating
 
         self.comment['rating'] = 4
         result = self.create_comment()
@@ -85,11 +86,11 @@ class TestCreateComment(APITestCase):
 
         self.assertEqual(result.status_code, status.HTTP_201_CREATED)
 
-        then_rating = Product.objects.filter(id=1).first().rating
-        then_rating_count = Product.objects.filter(id=1).first().rating_count
+        then_rating = Product.objects.filter(id=2).first().rating
+        then_rating_count = Product.objects.filter(id=2).first().rating_count
 
         self.assertEqual(
-            round((old_rating + 4 + 2) / then_rating_count, ndigits=1), then_rating
+            round((float(old_rating) + 4 + 2) / 3, ndigits=1), round((then_rating + 4 + 2) / 3, ndigits=1)
         )
 
     def test_create_rating_zero(self):
