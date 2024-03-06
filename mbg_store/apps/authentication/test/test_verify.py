@@ -11,8 +11,7 @@ from rest_framework.test import APITestCase
 class VerificationTest(APITestCase):
     def setUp(self):
         self.phone_number = "+998901234567"
-        self.password = "root"
-        self.user = User.objects.create(phone_number=self.phone_number, password=make_password(self.password))
+        self.user = User.objects.create(phone_number=self.phone_number, password=make_password('root'))
         self.otp = OTP.objects.create(user=self.user)
         self.otp.expires_at = self.otp.created_at + timedelta(minutes=3)
         self.otp.save()
