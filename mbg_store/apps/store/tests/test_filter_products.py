@@ -1,5 +1,7 @@
 import random
 from datetime import datetime
+
+from django.contrib.auth.hashers import make_password
 from rest_framework.test import APITestCase
 from rest_framework import status
 from django.urls import reverse
@@ -39,7 +41,7 @@ class FilterProductsTestCase(APITestCase):
                 rating=random.randint(3, 5), name=self.user.full_name,
                 comment='comment')
             self.comment.save()
-        self.user = User.objects.create(phone_number='+998901234567', password='root', is_verified=True)
+        self.user = User.objects.create(phone_number='+998901234567', password=make_password('root'), is_verified=True)
         self.client.force_authenticate(user=self.user)
         self.filter_category = {"category": 1}
         self.filter_min_max_price = {"min_price": 0, "max_price": 10000}
