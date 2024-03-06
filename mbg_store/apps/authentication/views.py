@@ -116,9 +116,10 @@ class UserViewSet(ViewSet):
         user = User.objects.filter(phone_number=phone_number).first()
         if not user:
             return Response({'result': '', 'error': 'User does not exist', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+                            status=status.HTTP_404_NOT_FOUND)
         elif user.is_verified is False:
-            return Response({'result': '', 'error': 'User not verified', 'ok': False})
+            return Response({'result': '', 'error': 'User not verified or User does not exist', 'ok': False},
+                            status=status.HTTP_404_NOT_FOUND)
 
         elif password is None or check_password(password, user.password) is False:
             return Response({'result': '', "error": "Password is wrong", 'ok': False},
