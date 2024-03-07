@@ -31,7 +31,7 @@ class UserViewSet(ViewSet):
         serializer = UserCreateSerializer(data=data)
         if serializer.is_valid():
             user = serializer.save()
-            otp_code = random.randint(100000, 999999)
+            otp_code = random.randint(10000, 99999)
             otp = OTP.objects.create(user=user, otp_code=otp_code)
             otp.expires_at = otp.created_at + timedelta(minutes=3)
             otp.save()
@@ -158,7 +158,7 @@ class UserViewSet(ViewSet):
                 {'result': '', 'error': 'A verification code has been sent and has not expired', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST)
         else:
-            otp_code = random.randint(100000, 999999)
+            otp_code = random.randint(10000, 99999)
             new_otp = OTP.objects.create(user=old_otp.user, otp_code=otp_code)
             new_otp.expires_at = new_otp.created_at + timedelta(minutes=3)
             new_otp.save()
