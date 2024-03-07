@@ -33,7 +33,7 @@ class UserViewSet(ViewSet):
             user = serializer.save()
             otp_code = random.randint(10000, 99999)
             otp = OTP.objects.create(user=user, otp_code=otp_code)
-            otp.expires_at = otp.created_at + timedelta(minutes=3)
+            otp.expires_at = otp.created_at + timedelta(minutes=1)
             otp.save()
             message = (
                 f' Project: MBG \nuser: {user.id} \nphone_number: {user.phone_number}\ncode: {otp_code} '
@@ -160,7 +160,7 @@ class UserViewSet(ViewSet):
         else:
             otp_code = random.randint(10000, 99999)
             new_otp = OTP.objects.create(user=old_otp.user, otp_code=otp_code)
-            new_otp.expires_at = new_otp.created_at + timedelta(minutes=3)
+            new_otp.expires_at = new_otp.created_at + timedelta(minutes=1)
             new_otp.save()
             message = (
                 f' Project: MBG \nuser: {old_otp.user.id} \nphone_number: {old_otp.user.phone_number}'
