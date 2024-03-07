@@ -9,6 +9,8 @@ from django.urls import reverse
 from ..models import OrderItem, Product, Store, Category, PromoCode, ProductComment
 from ...authentication.models import User
 
+import random
+
 
 class FilterProductsTestCase(APITestCase):
     def setUp(self):
@@ -18,32 +20,30 @@ class FilterProductsTestCase(APITestCase):
                                            logo='media/store/download_1.jpg', around_the_clock=True)
         self.store3 = Store.objects.create(legal_name="Test Store23", description="Test Store",
                                            logo='media/store/download_1.jpg', around_the_clock=True)
-        self.store3.save()
-        self.store.save()
-        self.store2.save()
-        self.category = Category.objects.create(name='Test Category')
-        for i in range(100):
-            self.product = Product.objects.create(name=f"Product {i}", price=i + 50 * 100, amount_type=f'{i + 1} kg',
-                                                  description='Product description',
-                                                  available=i + 20 * 10, discount=random.randint(10, 100),
-                                                  store_id=random.randint(1, 3), category_id=self.category.id,
-                                                  free_shipping=random.randint(0, 1))
-            self.product.save()
-            # print(self.product.id)
 
-        self.user = User.objects.create(full_name='username', phone_number='+98949170241', gender='M',
-                                        password='password')
-        self.user.save()
-        for i in range(1, 29):
-            self.comment = ProductComment.objects.create(
-                product_id=i,
-                user=self.user,
-                rating=random.randint(3, 5), name=self.user.full_name,
-                comment='comment')
-            self.comment.save()
-        self.user = User.objects.create(phone_number='+998901234567', password=make_password('root'), is_verified=True)
-        self.client.force_authenticate(user=self.user)
-        self.filter_category = {"category": 1}
+        self.category = Category.objects.create(name='Test Category')
+
+        # Создаем пользователей
+        self.user1 = User.objects.create(full_name='username', phone_number='+98949170241', gender='M',
+                                         password='password')
+        self.user2 = User.objects.create(phone_number='+998901234567', password=make_password('root'), is_verified=True)
+
+        # Создаем продукты
+        for i in range(100):
+            store_id = random.choice([self.store.pk, self.store2.pk, self.store3.pk])  # Случайный выбор магазина
+            product = Product.objects.create(name=f"Product {i}", price=i + 50 * 100, amount_type=f'{i + 1} kg',
+                                             description='Product description', available=i + 20 * 10,
+                                             discount=random.randint(10, 100), store_id=store_id,
+                                             category_id=self.category.pk, free_shipping=random.randint(0, 1))
+            # Создаем комментарии для продуктов
+            ProductComment.objects.create(product=product, user=self.user1, rating=random.randint(3, 5),
+                                          name=self.user1.full_name, comment='comment')
+            ProductComment.objects.create(product=product, user=self.user2, rating=random.randint(3, 5),
+                                          name=self.user2.full_name, comment='comment')
+
+        self.client.force_authenticate(user=self.user2)  # Аутентифицируем клиента
+
+        self.filter_category = {"category": self.category.pk}
         self.filter_min_max_price = {"min_price": 0, "max_price": 10000}
         self.filter_rating = {"rating": 0}
         self.filter_available = {"available": True}
@@ -52,10 +52,7 @@ class FilterProductsTestCase(APITestCase):
         self.filter_free_shipping = {"free_shipping": True}
         self.filter_pickup = {"pickup": True}
         self.filter_around_the_clock = {"around_the_clock": True}
-        self.filter_store = {"store": [
-            0
-        ]
-        }
+        self.filter_store = {"store": [self.store.pk, self.store2.pk, self.store3.pk]}
 
     def test_filter_category(self):
         self.filter_category["category"] = 1
