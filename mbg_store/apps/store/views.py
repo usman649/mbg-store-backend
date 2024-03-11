@@ -116,9 +116,11 @@ class ProductViewSet(ViewSet):
 
         filters = {}
         comments = serializer.validated_data.get('comments')
+        print(comments)
         if comments:
-            filters['product_comments__exact'] = True
+            filters['product_comments__isnull'] = False
         available = serializer.validated_data.get('available')
+        print(available)
         if available:
             filters['available__gt'] = 0
         q = serializer.validated_data.get('q')

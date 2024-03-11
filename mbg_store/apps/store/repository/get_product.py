@@ -17,7 +17,7 @@ def get_product(context, sort=None, filters=None, page=1, page_size=10):
     if filters is None:
         products_query = Product.objects.filter(is_active=True).order_by(order_by)
     elif type(filters) is dict:
-        products_query = Product.objects.filter(**filters).order_by(order_by)
+        products_query = Product.objects.filter(**filters).order_by(order_by).distinct()
     else:
         products_query = Product.objects.filter(filters).order_by(order_by)
     total_count = products_query.aggregate(total_count=Count('id'))['total_count']
