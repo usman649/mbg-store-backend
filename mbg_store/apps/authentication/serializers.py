@@ -24,3 +24,9 @@ class UserGetSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'phone_number', 'full_name', 'gender', 'birth_date']
+
+
+class UserUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['id', 'full_name', 'gender', 'birth_date']

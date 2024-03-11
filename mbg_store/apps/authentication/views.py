@@ -11,7 +11,7 @@ from drf_yasg.utils import swagger_auto_schema
 from django.utils.crypto import get_random_string
 from django.contrib.auth.hashers import check_password
 from rest_framework_simplejwt.tokens import RefreshToken
-from .serializers import UserCreateSerializer, UserGetSerializer
+from .serializers import UserCreateSerializer, UserGetSerializer, UserUpdateSerializer
 
 
 class UserViewSet(ViewSet):
@@ -190,8 +190,8 @@ class UserViewSet(ViewSet):
     # ---------------------------------------------- USER EDIT ---------------------------------------------------------
 
     @swagger_auto_schema(
-        request_body=UserGetSerializer,
-        responses={200: UserGetSerializer()},
+        request_body=UserUpdateSerializer,
+        responses={200: UserUpdateSerializer()},
         tags=['User Authentication']
     )
     def user_edit(self, request):
@@ -202,7 +202,7 @@ class UserViewSet(ViewSet):
             if not user:
                 return Response({'result': '', 'error': 'User not found', 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
-            serializer = UserGetSerializer(user, data=data, partial=True)
+            serializer = UserUpdateSerializer(user, data=data, partial=True)
             if serializer.is_valid():
                 serializer.save()
                 return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
