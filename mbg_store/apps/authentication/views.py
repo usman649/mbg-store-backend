@@ -191,7 +191,7 @@ class UserViewSet(ViewSet):
 
     @swagger_auto_schema(
         request_body=UserUpdateSerializer,
-        responses={200: UserUpdateSerializer()},
+        responses={200: UserGetSerializer()},
         tags=['User Authentication']
     )
     def user_edit(self, request):
@@ -205,7 +205,7 @@ class UserViewSet(ViewSet):
             serializer = UserUpdateSerializer(user, data=data, partial=True)
             if serializer.is_valid():
                 serializer.save()
-                return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+                return Response({'result': UserGetSerializer(user).data, 'ok': True}, status=status.HTTP_200_OK)
             else:
                 return Response({'result': '', 'error': serializer.errors, 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
