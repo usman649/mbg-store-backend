@@ -15,7 +15,7 @@ class BaseViewSet(ViewSet):
     )
     def faq_list(self, request):
         faqs = FAQ.objects.filter(is_active=True).all()
-        serializer = FAQSerializer(faqs, many=True)
+        serializer = FAQSerializer(faqs, many=True, context={'request': request})
         return Response(
             data={'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK
         )
@@ -27,9 +27,9 @@ class BaseViewSet(ViewSet):
     )
     def about_us(self, request):
         about_us = AboutUs.objects.all().first()
-        serializer = AboutUsSerializer(about_us)
+        serializer = AboutUsSerializer(about_us, context={'request': request})
         return Response(
-            data={'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK
+            data={'result': serializer.data, 'ok': True, }, status=status.HTTP_200_OK
         )
 
     @swagger_auto_schema(responses={200: BannerSerializer()}, tags=['Base'])
@@ -37,6 +37,6 @@ class BaseViewSet(ViewSet):
         banners = Banner.objects.filter(is_published=True)
 
         return Response(
-            {'result': BannerSerializer(banners, many=True).data, 'ok': True}
+            {'result': BannerSerializer(banners, many=True, context={'request': request}).data, 'ok': True}
 
         )

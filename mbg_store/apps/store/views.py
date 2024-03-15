@@ -58,7 +58,7 @@ class CategoryViewSet(viewsets.ViewSet):
                 categories = Category.objects.all()[:int(size)]
             else:
                 categories = Category.objects.all()
-        serializer = CategorySerializer(categories, many=True)
+        serializer = CategorySerializer(categories, many=True, context={'request': request})
         return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
 

@@ -7,6 +7,17 @@ class FAQSerializer(serializers.ModelSerializer):
         model = FAQ
         fields = ('id', 'question', 'answer')
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        language = 'ru'
+        if request:
+            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
+            if accept_language and not len(accept_language) > 2:
+                language = accept_language
+        self.fields['question'] = serializers.CharField(source=f'question_{language}')
+        self.fields['answer'] = serializers.CharField(source=f'answer_{language}')
+
 
 class AboutUsSerializer(serializers.ModelSerializer):
     class Meta:
@@ -14,10 +25,29 @@ class AboutUsSerializer(serializers.ModelSerializer):
         fields = ('id', 'phone', 'email', 'address', 'telegram', 'facebook',
                   'instagram', 'app_qr_image'
                   )
-        
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        language = 'ru'
+        if request:
+            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
+            if accept_language and not len(accept_language) > 2:
+                language = accept_language
+        self.fields['address'] = serializers.CharField(source=f'address_{language}')
+
 
 class BannerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Banner
         fields = ('name', 'link', 'image')
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        language = 'ru'
+        if request:
+            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
+            if accept_language and not len(accept_language) > 2:
+                language = accept_language
+        self.fields['name'] = serializers.CharField(source=f'name_{language}')
