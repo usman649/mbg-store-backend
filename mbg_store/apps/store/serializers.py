@@ -25,6 +25,16 @@ class CategorySerializer(serializers.ModelSerializer):
         model = Category
         fields = ['id', 'name', 'icone', 'image', 'count_product']
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        language = 'ru'
+        if request:
+            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
+            if accept_language and not len(accept_language) > 2:
+                language = accept_language
+        self.fields['name'] = serializers.CharField(source=f'name_{language}')
+
     def get_count_product(self, instance):
         return instance.products_categories.aggregate(count=Count('id'))['count']
 
@@ -51,7 +61,7 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductComment
-        fields = ('id', 'user', 'name','product', 'rating', 'comment', 'images')
+        fields = ('id', 'user', 'name', 'product', 'rating', 'comment', 'images')
 
     def get_images(self, obj):
         queryset = obj.comment_images.all()
@@ -103,6 +113,17 @@ class ProductSerializer(serializers.ModelSerializer):
                   'available', 'number_of_sales',
                   'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        language = 'ru'
+        if request:
+            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
+            if accept_language and not len(accept_language) > 2:
+                language = accept_language
+        self.fields['name'] = serializers.CharField(source=f'name_{language}')
+        self.fields['description'] = serializers.CharField(source=f'description_{language}')
+
     def get_images(self, obj):
         queryset = obj.product_images.all()
         serializer = ProductImageSerializer(queryset, many=True, context=self.context)
@@ -117,6 +138,18 @@ class ProductDetailSerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'price', 'discount_price', 'discount', 'price_with_discount', 'description',
                   'available', 'number_of_sales',
                   'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        language = 'ru'
+        if request:
+            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
+            if accept_language and not len(accept_language) > 2:
+                language = accept_language
+        self.fields['name'] = serializers.CharField(source=f'name_{language}')
+        self.fields['description'] = serializers.CharField(source=f'description_{language}')
+
 
     def get_images(self, obj):
         queryset = obj.product_images.all()
