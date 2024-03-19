@@ -150,7 +150,6 @@ class ProductDetailSerializer(serializers.ModelSerializer):
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
         self.fields['description'] = serializers.CharField(source=f'description_{language}')
 
-
     def get_images(self, obj):
         queryset = obj.product_images.all()
         serializer = ProductImageSerializer(queryset, many=True, context=self.context)
@@ -222,3 +221,35 @@ class CreatedOrderSerializer(serializers.Serializer):
     products = ProductOrderSerializer(many=True)
     promocode = serializers.CharField(required=False, allow_blank=True)
     delivery_address = serializers.IntegerField(required=False)
+
+
+class ProductStoreSerializer(serializers.ModelSerializer):
+    images = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Product
+        fields = ['id', 'name', 'price', 'discount_price', 'discount', 'description',
+                  'available', 'number_of_sales',
+                  'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        language = 'ru'
+        if request:
+            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
+            if accept_language and not len(accept_language) > 2:
+                language = accept_language
+        self.fields['name'] = serializers.CharField(source=f'name_{language}')
+        self.fields['description'] = serializers.CharField(source=f'description_{language}')
+
+    def get_images(self, obj):
+        queryset = obj.product_images.all()
+        serializer = ProductImageSerializer(queryset, many=True, context=self.context)
+        return serializer.data
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        store = StoreSerializer(Store.objects.filter(id=instance.store_id).first()).data
+        data['store'] = store
+        return data

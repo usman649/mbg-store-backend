@@ -8,6 +8,7 @@ from rest_framework.viewsets import ViewSet
 
 from .models import Store, Product, OrderItem, Order, CommentImage, Category
 from .repository.get_popular_products import get_popular_products
+from .repository.get_filter_store_products import get_store_products
 from .repository.get_product import get_product
 from .repository.get_product_by_discount import get_product_by_discount
 from .serializers import (
@@ -19,7 +20,8 @@ from .serializers import (
     CommentSerializer,
     CreatedOrderSerializer,
     CommentCreateSerializer,
-    CategorySerializer
+    CategorySerializer,
+    ProductStoreSerializer
 )
 from .shipping.models import ShippingAddress
 from .utels.check_promocode import price_with_discount_promocode
@@ -327,7 +329,8 @@ class ProductViewSet(ViewSet):
                                 status=status.HTTP_400_BAD_REQUEST)
             nearby_stores_ids = Store.objects.annotate(
                 distance=(F('latitude') - float(shipping_address.latitude)) ** 2 + (
-                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by('distance')[:5]
+                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by(
+                'distance')[:5]
             query = {'store_id__in': nearby_stores_ids}
             nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
                                           page_size=int(size))
@@ -341,6 +344,29 @@ class ProductViewSet(ViewSet):
                 nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
                                               page_size=int(size))
                 return Response({'result': nearby_products, 'ok': True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING)
+        ],
+        responses={200: ProductSerializer()},
+        tags=['Product']
+    )
+    def get_store_products(self, request):
+        q = request.query_params.get('q', None)
+        print(q)
+        if q is None:
+            return Response({'result': '', 'error': 'q is None', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            products = get_store_products(q)
+            print(products)
+
+            return Response(
+                {'result': ProductStoreSerializer(products, many=True,
+                                                        context={'selected_products': products,
+                                                                 'request': request}).data,
+                 'error': '', 'ok': True},
+                status=status.HTTP_200_OK)
 
 
 class CheckPromoCodeView(ViewSet):
