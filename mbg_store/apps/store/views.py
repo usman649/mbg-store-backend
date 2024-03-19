@@ -19,7 +19,7 @@ from .serializers import (
     CommentSerializer,
     CreatedOrderSerializer,
     CommentCreateSerializer,
-    CategorySerializer
+    CategorySerializer, OrderDetailSerializer
 )
 from .shipping.models import ShippingAddress
 from .utels.check_promocode import price_with_discount_promocode
@@ -462,16 +462,31 @@ class OrderViewSet(ViewSet):
         )
 
     @swagger_auto_schema(
-        responses={200: OrderSerializer()},
+        responses={200: OrderDetailSerializer()},
         tags=['Order']
     )
-    def get_order_item(self, pk):
+    def get_order_item(self, request, pk):
         order = Order.objects.filter(id=pk).first()
         if order:
-            serializer = OrderSerializer(order)
+            serializer = OrderDetailSerializer(order)
             return Response(
                 data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
             )
         return Response(
             data={'response': 'Order not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
+        )
+
+    @swagger_auto_schema(
+        responses={200: OrderSerializer()},
+        tags=['Order']
+    )
+    def get_order_list(self, request):
+        orders = Order.objects.filter(user=request.user).all()
+        if orders:
+            serializer = OrderDetailSerializer(orders, many=True)
+            return Response(
+                data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
+            )
+        return Response(
+            {'response': 'Order not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
         )
