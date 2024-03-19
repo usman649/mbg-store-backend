@@ -477,7 +477,7 @@ class OrderViewSet(ViewSet):
         )
 
     @swagger_auto_schema(
-        responses={200: OrderSerializer()},
+        responses={200: OrderDetailSerializer()},
         tags=['Order']
     )
     def get_order_list(self, request):
