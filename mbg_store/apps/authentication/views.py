@@ -27,14 +27,15 @@ class UserViewSet(ViewSet):
     def create(self, request):
         data = request.data
         phone_number = User.objects.filter(phone_number=data['phone_number'], is_verified=False).first()
-        all_otp = OTP.objects.filter(user_id=phone_number.id)
-        latest_otp = all_otp.order_by('-created_at').first()
-        if len(all_otp) >= 3 and latest_otp.created_at > timezone.now() - timedelta(hours=12):
-            return Response(
-                {'result': '',
-                 'error': f'Maximum resend limit exceeded for the last {latest_otp.created_at + timedelta(hours=12)} hours',
-                 'ok': False},
-                status=status.HTTP_400_BAD_REQUEST)
+        if phone_number:
+            all_otp = OTP.objects.filter(user_id=phone_number.id)
+            latest_otp = all_otp.order_by('-created_at').first()
+            if len(all_otp) >= 3 and latest_otp.created_at > timezone.now() - timedelta(hours=12):
+                return Response(
+                    {'result': '',
+                     'error': f'Maximum resend limit exceeded for the last {latest_otp.created_at + timedelta(hours=12)} hours',
+                     'ok': False},
+                    status=status.HTTP_400_BAD_REQUEST)
         if phone_number:
             phone_number.delete()
         serializer = UserCreateSerializer(data=data)
