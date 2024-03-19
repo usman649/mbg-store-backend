@@ -19,7 +19,7 @@ from .serializers import (
     CommentSerializer,
     CreatedOrderSerializer,
     CommentCreateSerializer,
-    CategorySerializer
+    CategorySerializer, OrderDetailSerializer
 )
 from .shipping.models import ShippingAddress
 from .utels.check_promocode import price_with_discount_promocode
@@ -327,7 +327,8 @@ class ProductViewSet(ViewSet):
                                 status=status.HTTP_400_BAD_REQUEST)
             nearby_stores_ids = Store.objects.annotate(
                 distance=(F('latitude') - float(shipping_address.latitude)) ** 2 + (
-                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by('distance')[:5]
+                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by(
+                'distance')[:5]
             query = {'store_id__in': nearby_stores_ids}
             nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
                                           page_size=int(size))
@@ -458,4 +459,34 @@ class OrderViewSet(ViewSet):
             )
         return Response(
             data={'result': '', 'error': 'Order not found', 'ok': False}, status=status.HTTP_404_NOT_FOUND
+        )
+
+    @swagger_auto_schema(
+        responses={200: OrderDetailSerializer()},
+        tags=['Order']
+    )
+    def get_order_item(self, request, pk):
+        order = Order.objects.filter(id=pk).first()
+        if order:
+            serializer = OrderDetailSerializer(order)
+            return Response(
+                data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
+            )
+        return Response(
+            data={'response': 'Order not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
+        )
+
+    @swagger_auto_schema(
+        responses={200: OrderDetailSerializer()},
+        tags=['Order']
+    )
+    def get_order_list(self, request):
+        orders = Order.objects.filter(user=request.user).all()
+        if orders:
+            serializer = OrderDetailSerializer(orders, many=True)
+            return Response(
+                data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
+            )
+        return Response(
+            {'response': 'Order not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
         )

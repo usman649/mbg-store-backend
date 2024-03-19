@@ -14,6 +14,8 @@ from .models import (
     Category)
 from .repository.get_comparison_products import get_comparison_products
 from .repository.get_filter_by_order import get_filter_by_order
+from .shipping.models import ShippingAddress
+from .shipping.serializers import ShippingSerializer
 
 
 # -----------------------------------------------Default serializers----------------------------------------------------
@@ -150,7 +152,6 @@ class ProductDetailSerializer(serializers.ModelSerializer):
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
         self.fields['description'] = serializers.CharField(source=f'description_{language}')
 
-
     def get_images(self, obj):
         queryset = obj.product_images.all()
         serializer = ProductImageSerializer(queryset, many=True, context=self.context)
@@ -168,7 +169,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
 class PromoCodeSerializer(serializers.ModelSerializer):
     class Meta:
         model = PromoCode
-        fields = ('promocode',)
+        fields = ('promocode', 'discount')
 
 
 class OrderSerializer(serializers.ModelSerializer):
@@ -183,6 +184,35 @@ class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
         fields = ('id', 'order', 'product', 'quantity')
+
+
+class OrderDetailSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Order
+        fields = ('id', 'user', 'type', 'total_price', 'status', 'delivery_address', 'promo_code')
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+
+        if instance.id:
+            representation['order_items'] = OrderItemSerializer(
+                OrderItem.objects.filter(order_id=instance.id).all(), many=True).data
+        else:
+            representation['order_items'] = []
+
+        if instance.promo_code:
+            representation['promo_code'] = PromoCodeSerializer(
+                PromoCode.objects.filter(id=instance.promo_code.id).first()).data
+        else:
+            representation['promo_code'] = None
+
+        if instance.delivery_address:
+            representation['delivery_address'] = ShippingSerializer(
+                ShippingAddress.objects.filter(id=instance.delivery_address.id).first()).data
+        else:
+            representation['delivery_address'] = None
+
+        return representation
 
 
 # ---------------------------------------- Custom serializers-----------------------------------------------------------
