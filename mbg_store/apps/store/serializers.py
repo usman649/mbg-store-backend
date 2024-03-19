@@ -74,7 +74,8 @@ class CommentSerializer(serializers.ModelSerializer):
 class StoreSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
-        fields = ['id', 'legal_name', 'brand_name', 'description','working_time', 'logo', 'customers_count', 'rating', 'rating_count',
+        fields = ['id', 'legal_name', 'brand_name', 'description', 'working_time', 'logo', 'customers_count', 'rating',
+                  'rating_count',
                   'view_count']
 
     def __init__(self, *args, **kwargs):
@@ -87,7 +88,6 @@ class StoreSerializer(serializers.ModelSerializer):
                 language = accept_language
         self.fields['legal_name'] = serializers.CharField(source=f'legal_name_{language}')
         self.fields['working_time'] = serializers.CharField(source=f'working_time_{language}')
-
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
@@ -201,7 +201,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 class OrderDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
-        fields = ('id', 'user', 'type', 'total_price', 'status', 'delivery_address', 'promo_code')
+        fields = ('id', 'user', 'type', 'total_price', 'status', 'created_at', 'delivery_address', 'promo_code')
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
