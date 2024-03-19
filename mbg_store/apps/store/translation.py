@@ -4,7 +4,7 @@ from .models import Category, Product, Store
 
 
 class StoreTranslationOptions(TranslationOptions):
-    fields = ('legal_name',)
+    fields = ('legal_name', 'working_time')
 
 
 translator.register(Store, StoreTranslationOptions)

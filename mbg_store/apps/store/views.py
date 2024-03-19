@@ -72,6 +72,31 @@ class StoreViewSet(ViewSet):
         serializer = StoreSerializer(stores, many=True, context={'request': request})
         return Response({"result": serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'product_id': openapi.Schema(
+                    type=openapi.TYPE_ARRAY,
+                    items=openapi.Schema(type=openapi.TYPE_INTEGER),
+                    description='List of product IDs.'
+                )
+            },
+            required=['product_id'],
+        ),
+        responses={200: StoreSerializer()},
+        tags=['Store']
+    )
+    def get_store_by_product_id(self, request):
+        data = request.data
+        product_id = data['product_id']
+        if product_id is not None:
+            store = Store.objects.filter(product__in=product_id)
+            serializer = StoreSerializer(store, many=True, context={'request': request})
+            return Response({"result": serializer.data, 'ok': True})
+        else:
+            return Response({'result': {}, 'error': 'Invalid data', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
 
 class ProductViewSet(ViewSet):
     @swagger_auto_schema(
