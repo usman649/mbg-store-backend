@@ -327,7 +327,8 @@ class ProductViewSet(ViewSet):
                                 status=status.HTTP_400_BAD_REQUEST)
             nearby_stores_ids = Store.objects.annotate(
                 distance=(F('latitude') - float(shipping_address.latitude)) ** 2 + (
-                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by('distance')[:5]
+                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by(
+                'distance')[:5]
             query = {'store_id__in': nearby_stores_ids}
             nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
                                           page_size=int(size))
@@ -458,4 +459,19 @@ class OrderViewSet(ViewSet):
             )
         return Response(
             data={'result': '', 'error': 'Order not found', 'ok': False}, status=status.HTTP_404_NOT_FOUND
+        )
+
+    @swagger_auto_schema(
+        responses={200: OrderSerializer()},
+        tags=['Order']
+    )
+    def get_order_item(self, pk):
+        order = Order.objects.filter(id=pk).first()
+        if order:
+            serializer = OrderSerializer(order)
+            return Response(
+                data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
+            )
+        return Response(
+            data={'response': 'Order not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
         )
