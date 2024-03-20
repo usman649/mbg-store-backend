@@ -74,9 +74,26 @@ class CommentSerializer(serializers.ModelSerializer):
 class StoreSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
-        fields = ['id', 'legal_name', 'brand_name', 'description', 'working_time', 'logo', 'customers_count', 'rating',
-                  'rating_count',
-                  'view_count']
+        fields = ['id', 'legal_name', 'brand_name', 'description', 'logo', 'latitude', 'longitude',
+                  'store_location_name', 'customers_count', 'rating', 'rating_count', 'view_count']
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        request = self.context.get('request')
+
+        if request and instance.logo:
+            representation['logo'] = request.build_absolute_uri(instance.logo.url)
+        else:
+            representation['logo'] = None
+
+        return representation
+
+
+class GetStoreSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Store
+        fields = ['id', 'brand_name', 'logo', 'latitude', 'longitude', 'store_location_name']
+
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -142,6 +159,15 @@ class ProductSerializer(serializers.ModelSerializer):
         queryset = obj.product_images.all()
         serializer = ProductImageSerializer(queryset, many=True, context=self.context)
         return serializer.data
+
+
+class FilterProductSerializer(ProductSerializer):
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        store = GetStoreSerializer(Store.objects.filter(id=instance.store_id).first()).data
+        data['store'] = store
+        return data
 
 
 class ProductDetailSerializer(serializers.ModelSerializer):

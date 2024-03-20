@@ -2,7 +2,7 @@ from django.core.paginator import Paginator
 from django.db.models import Count
 
 from ..models import Product
-from ..serializers import ProductSerializer
+from ..serializers import FilterProductSerializer
 
 SORT_MAP = {
     'popular': '-number_of_sales',
@@ -34,6 +34,6 @@ def get_product(context, sort=None, filters=None, page=1, page_size=10):
         "first": not products.has_previous(),
         "last": not products.has_next(),
         "empty": total_count == 0,
-        "content": ProductSerializer(products, many=True, context=context).data,
+        "content": FilterProductSerializer(products, many=True, context=context).data,
     }
     return response
