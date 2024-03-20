@@ -19,7 +19,7 @@ from .serializers import (
     CommentSerializer,
     CreatedOrderSerializer,
     CommentCreateSerializer,
-    CategorySerializer
+    CategorySerializer, OrderDetailSerializer
 )
 from .shipping.models import ShippingAddress
 from .utels.check_promocode import price_with_discount_promocode
@@ -71,6 +71,31 @@ class StoreViewSet(ViewSet):
         stores = Store.objects.all()
         serializer = StoreSerializer(stores, many=True, context={'request': request})
         return Response({"result": serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'product_id': openapi.Schema(
+                    type=openapi.TYPE_ARRAY,
+                    items=openapi.Schema(type=openapi.TYPE_INTEGER),
+                    description='List of product IDs.'
+                )
+            },
+            required=['product_id'],
+        ),
+        responses={200: StoreSerializer()},
+        tags=['Store']
+    )
+    def get_store_by_product_id(self, request):
+        data = request.data
+        product_id = data['product_id']
+        if product_id is not None:
+            store = Store.objects.filter(product__in=product_id)
+            serializer = StoreSerializer(store, many=True, context={'request': request})
+            return Response({"result": serializer.data, 'ok': True})
+        else:
+            return Response({'result': {}, 'error': 'Invalid data', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ProductViewSet(ViewSet):
@@ -457,4 +482,34 @@ class OrderViewSet(ViewSet):
             )
         return Response(
             data={'result': '', 'error': 'Order not found', 'ok': False}, status=status.HTTP_404_NOT_FOUND
+        )
+
+    @swagger_auto_schema(
+        responses={200: OrderDetailSerializer()},
+        tags=['Order']
+    )
+    def get_order_item(self, request, pk):
+        order = Order.objects.filter(id=pk).first()
+        if order:
+            serializer = OrderDetailSerializer(order)
+            return Response(
+                data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
+            )
+        return Response(
+            data={'response': 'Order not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
+        )
+
+    @swagger_auto_schema(
+        responses={200: OrderDetailSerializer()},
+        tags=['Order']
+    )
+    def get_order_list(self, request):
+        orders = Order.objects.filter(user=request.user).all()
+        if orders:
+            serializer = OrderDetailSerializer(orders, many=True)
+            return Response(
+                data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
+            )
+        return Response(
+            {'response': 'Order not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
         )

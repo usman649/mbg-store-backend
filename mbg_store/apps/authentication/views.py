@@ -1,17 +1,18 @@
-import random
-from drf_yasg import openapi
-from .models import User, OTP
 from datetime import timedelta
-from rest_framework import status
-from django.utils import timezone
-from .utils import send_notify_telegram
-from rest_framework.viewsets import ViewSet
-from rest_framework.response import Response
-from drf_yasg.utils import swagger_auto_schema
-from django.utils.crypto import get_random_string
+
 from django.contrib.auth.hashers import check_password
+from django.utils import timezone
+from django.utils.crypto import get_random_string
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.viewsets import ViewSet
 from rest_framework_simplejwt.tokens import RefreshToken
+
+from .models import User, OTP
 from .serializers import UserCreateSerializer, UserGetSerializer, UserUpdateSerializer
+from .utils import _send_notification, _get_user_by_otp_key, _generate_otp_code, _delete_recent_otps
 
 
 class UserViewSet(ViewSet):
@@ -27,11 +28,20 @@ class UserViewSet(ViewSet):
         data = request.data
         phone_number = User.objects.filter(phone_number=data['phone_number'], is_verified=False).first()
         if phone_number:
+            all_otp = OTP.objects.filter(user_id=phone_number.id)
+            latest_otp = all_otp.order_by('-created_at').first()
+            if len(all_otp) >= 3 and latest_otp.created_at > timezone.now() - timedelta(hours=12):
+                return Response(
+                    {'result': '',
+                     'error': f'Maximum resend limit exceeded for the last {latest_otp.created_at + timedelta(hours=12)} hours',
+                     'ok': False},
+                    status=status.HTTP_400_BAD_REQUEST)
+        if phone_number:
             phone_number.delete()
         serializer = UserCreateSerializer(data=data)
         if serializer.is_valid():
             user = serializer.save()
-            otp_code = random.randint(10000, 99999)
+            otp_code = _generate_otp_code()
             otp = OTP.objects.create(user=user, otp_code=otp_code)
             otp.expires_at = otp.created_at + timedelta(minutes=1)
             otp.save()
@@ -39,7 +49,7 @@ class UserViewSet(ViewSet):
                 f' Project: MBG \nuser: {user.id} \nphone_number: {user.phone_number}\ncode: {otp_code} '
                 f'\notp_key: {otp.otp_key} '
                 f'\nexpires: {otp.expires_at}')
-            send_notify_telegram(message=message)
+            _send_notification(message=message)
             return Response({'result': {"otp_key": otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
         else:
             return Response({'result': "", 'error': serializer.errors, 'ok': False},
@@ -79,16 +89,17 @@ class UserViewSet(ViewSet):
                             status=status.HTTP_400_BAD_REQUEST)
 
         elif otp.expires_at > timezone.now() and otp.otp_code == otp_code:
-            user = User.objects.filter(id=otp.user.id).first()
+            user = _get_user_by_otp_key(otp_key)
             if not user:
                 return Response({'result': "", 'errors': 'User does not exist', 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
             else:
+                _delete_recent_otps(user.id)
                 user.is_verified = True
                 user.save(update_fields=['is_verified'])
                 otp.delete()
                 message = f' Project: MBG \nuser: {user.id} \nDetail: User verified'
-                send_notify_telegram(message=message)
+                _send_notification(message=message)
                 return Response({'result': 'User verified', 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
@@ -149,6 +160,29 @@ class UserViewSet(ViewSet):
         if key is None:
             return Response({'result': '', 'error': 'Invalid data', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
+
+        user = _get_user_by_otp_key(key)
+
+        if not user:
+            return Response({'result': '', 'error': 'Invalid otp_key', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        recent_otps = OTP.objects.filter(user_id=user.id, reset=False)
+        latest_otp = recent_otps.order_by('-created_at').first()
+        if latest_otp.otp_key != key:
+            return Response({'result': '', 'error': 'OTP key has already been used', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        recent_otps = OTP.objects.filter(user_id=user.id, reset=False)
+        if len(recent_otps) >= 3:
+            if latest_otp.created_at > timezone.now() - timedelta(hours=12):
+                return Response(
+                    {'result': '',
+                     'error': f'Maximum resend limit exceeded for the last {latest_otp.created_at + timedelta(hours=12)} hours',
+                     'ok': False},
+                    status=status.HTTP_400_BAD_REQUEST)
+            else:
+                _delete_recent_otps(user.id)
+
         old_otp = OTP.objects.filter(otp_key=key, reset=False).first()
         if not old_otp:
             return Response({'result': '', 'error': 'Invalid otp_key', 'ok': False},
@@ -158,15 +192,16 @@ class UserViewSet(ViewSet):
                 {'result': '', 'error': 'A verification code has been sent and has not expired', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST)
         else:
-            otp_code = random.randint(10000, 99999)
+            otp_code = _generate_otp_code()
             new_otp = OTP.objects.create(user=old_otp.user, otp_code=otp_code)
             new_otp.expires_at = new_otp.created_at + timedelta(minutes=1)
             new_otp.save()
-            message = (
-                f' Project: MBG \nuser: {old_otp.user.id} \nphone_number: {old_otp.user.phone_number}'
-                f'\ncode: {otp_code} \notp_key: {new_otp.otp_key} '
-                f'\nexpires: {new_otp.expires_at}')
-            send_notify_telegram(message=message)
+
+            message = (f' Project: MBG \nuser: {old_otp.user.id} \nphone_number: {old_otp.user.phone_number}'
+                       f'\ncode: {otp_code} \notp_key: {new_otp.otp_key} '
+                       f'\nexpires: {new_otp.expires_at}')
+            _send_notification(message=message)
+
             return Response({'result': {"otp_key": new_otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
 
     # ---------------------------------------------- AUTH ME -----------------------------------------------------------
@@ -244,7 +279,7 @@ class UserPasswordResetView(ViewSet):
                         f'Type: Reset password \n'
                         f'New password: {new_pass} \n'
                     )
-                    send_notify_telegram(message=message)
+                    _send_notification(message=message)
                     return Response(
                         data={'result': 'Password sent to user', 'ok': True, }, status=status.HTTP_200_OK)
                 return Response(

@@ -29,7 +29,7 @@ class Store(models.Model):
     store_location_name = models.CharField(max_length=100, null=True, blank=True)
     latitude = models.FloatField(null=True, blank=True)
     longitude = models.FloatField(null=True, blank=True)
-
+    working_time = models.CharField(max_length=250, null=True, blank=True)
     rating = models.FloatField(default=5)
     rating_count = models.IntegerField(default=1)
     view_count = models.IntegerField(default=0)
