@@ -298,6 +298,18 @@ class ProductViewSet(ViewSet):
                             status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
+        responses={200: ProductSerializer(many=True)},
+        tags=['Product']
+    )
+    def get_featured_products(self, request):
+        user = request.user
+        if user.is_authenticated:
+            products = Product.objects.filter(featured=user)
+            serializer = ProductSerializer(products, many=True)
+            return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+        return Response({"result": '', 'error': 'Unauthorized', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
+
+    @swagger_auto_schema(
         manual_parameters=[
             openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
             openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
