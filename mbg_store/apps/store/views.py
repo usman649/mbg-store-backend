@@ -411,6 +411,7 @@ class OrderViewSet(ViewSet):
         serializer_data.validated_data['user'] = user_id.id
         serializer = OrderSerializer(data=serializer_data.validated_data)
         if serializer.is_valid():
+            serializer.validated_data['sale_price'] = 0
             product_lst = []
             order_items = []
             products_to_update = []
@@ -422,6 +423,8 @@ class OrderViewSet(ViewSet):
                     product_lst.append(product)
                     products_to_update.append((product, quantity))
                     order_items.append(OrderItem(product=product, quantity=quantity))
+
+                    serializer.validated_data['sale_price'] += (product.price - product.discount_price) * quantity
 
             if len(product_lst) != len(serializer_data.validated_data['products']):
                 return Response(

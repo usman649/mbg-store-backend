@@ -156,6 +156,10 @@ class Order(models.Model):
     delivery_address = models.ForeignKey(ShippingAddress, on_delete=models.CASCADE, blank=True, null=True)
     total_price = models.FloatField(default=0)
 
+    sale_price = models.FloatField(default=0)
+    sale_price_promo_code = models.FloatField(default=0)
+    delivery_price = models.FloatField(default=0)
+
     promo_code = models.ForeignKey('PromoCode', on_delete=models.PROTECT, blank=True, null=True)
     status = models.IntegerField(default=0, choices=ORDER_STATUS_CHOICES)
 
@@ -173,7 +177,7 @@ class Order(models.Model):
         from .utels.check_promocode import price_with_discount_promocode
         order_items = OrderItem.objects.filter(order=self)
 
-        total_sum = sum(item.quantity * item.product.price_with_discount for item in order_items)
+        total_sum = sum(item.quantity * item.product.discount_price for item in order_items)
         if promocode:
             total_price = price_with_discount_promocode(promocode, total_sum)
             if total_price.get('ok'):
@@ -183,7 +187,7 @@ class Order(models.Model):
                 self.total_price = total_sum
         else:
             self.total_price = total_sum
-
+        self.sale_price_promo_code = total_sum - self.total_price
         self.save()
 
         return self.total_price
