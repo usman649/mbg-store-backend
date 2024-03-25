@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'apps.authentication',
     'apps.store.shipping',
     'apps.base',
+    'apps.telegram',
 
 ]
 
