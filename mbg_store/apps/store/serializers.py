@@ -92,8 +92,7 @@ class StoreSerializer(serializers.ModelSerializer):
 class GetStoreSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
-        fields = ['id', 'brand_name', 'logo', 'latitude', 'longitude', 'store_location_name']
-
+        fields = ['id', 'brand_name', 'logo', 'latitude', 'longitude', 'store_location_name', 'working_time']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -103,7 +102,6 @@ class GetStoreSerializer(serializers.ModelSerializer):
             accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
             if accept_language and not len(accept_language) > 2:
                 language = accept_language
-        self.fields['legal_name'] = serializers.CharField(source=f'legal_name_{language}')
         self.fields['working_time'] = serializers.CharField(source=f'working_time_{language}')
 
     def to_representation(self, instance):
@@ -223,11 +221,18 @@ class OrderItemSerializer(serializers.ModelSerializer):
         model = OrderItem
         fields = ('id', 'order', 'product', 'quantity')
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['product'] = ProductSerializer(Product.objects.filter(id=instance.product.id).first()).data
+        return data
+
 
 class OrderDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
-        fields = ('id', 'user', 'type', 'total_price', 'status', 'created_at', 'delivery_address', 'promo_code')
+        fields = (
+            'id', 'user', 'type', 'total_price', 'status', 'sale_price', 'sale_price_promo_code',
+            'delivery_price', 'created_at', 'delivery_address', 'promo_code')
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
