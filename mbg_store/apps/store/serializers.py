@@ -140,7 +140,7 @@ class ProductSerializer(serializers.ModelSerializer):
         model = Product
         fields = ['id', 'name', 'price', 'discount_price', 'discount', 'description',
                   'available', 'number_of_sales',
-                  'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
+                  'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -157,9 +157,6 @@ class ProductSerializer(serializers.ModelSerializer):
         queryset = obj.product_images.all()
         serializer = ProductImageSerializer(queryset, many=True, context=self.context)
         return serializer.data
-
-
-class FilterProductSerializer(ProductSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
@@ -168,30 +165,7 @@ class FilterProductSerializer(ProductSerializer):
         return data
 
 
-class ProductDetailSerializer(serializers.ModelSerializer):
-    images = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Product
-        fields = ['id', 'name', 'price', 'discount_price', 'discount', 'price_with_discount', 'description',
-                  'available', 'number_of_sales',
-                  'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        request = self.context.get('request')
-        language = 'ru'
-        if request:
-            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-            if accept_language and not len(accept_language) > 2:
-                language = accept_language
-        self.fields['name'] = serializers.CharField(source=f'name_{language}')
-        self.fields['description'] = serializers.CharField(source=f'description_{language}')
-
-    def get_images(self, obj):
-        queryset = obj.product_images.all()
-        serializer = ProductImageSerializer(queryset, many=True, context=self.context)
-        return serializer.data
+class ProductDetailSerializer(ProductSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
@@ -199,6 +173,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
                                                         many=True, context=self.context).data
         data['related_products'] = ProductSerializer(get_filter_by_order(instance.id), many=True,
                                                      context=self.context).data
+        data['comments'] = CommentSerializer(ProductComment.objects.filter(product_id=instance.id), many=True).data
         return data
 
 

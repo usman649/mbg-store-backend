@@ -47,6 +47,7 @@ urlpatterns = [
     path('api/v1/auth/', include('apps.authentication.urls')),
     path('api/v1/', include('apps.store.shipping.urls')),
     path('api/v1/', include('apps.base.urls')),
+    path('api/v1/', include('apps.telegram.urls')),
 
     path('api/v1/auth/refresh/', TokenRefreshView.as_view()),
     # path('api/v1/auth/token/verify/', TokenVerifyView.as_view()),
