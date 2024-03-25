@@ -5,7 +5,7 @@ from .views import TelegramUserViewSet
 router = routers.DefaultRouter()
 
 urlpatterns = [
-    path('crate/', TelegramUserViewSet.as_view({'post': 'crate_user'})),
+    path('create/', TelegramUserViewSet.as_view({'post': 'crate_user'})),
     path('check/', TelegramUserViewSet.as_view({'get': 'check_user'}))
 ]
 

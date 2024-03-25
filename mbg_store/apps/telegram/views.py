@@ -35,7 +35,7 @@ class TelegramUserViewSet(ViewSet):
         responses={201: TelegramUserSerializer()},
         tags=['Telegram User']
     )
-    def crate_user(self, request):
+    def create_user(self, request):
         data = request.data
         user = TelegramUser.get_telegram_id(telegram_id=data['telegram_id'])
         if not user:
