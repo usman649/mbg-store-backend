@@ -137,6 +137,9 @@ class ProductComment(models.Model):
     def __str__(self):
         return f"{self.id}"
 
+    class Meta:
+        ordering = ["-created_at"]
+
 
 class CommentImage(models.Model):
     comment = models.ForeignKey(ProductComment, on_delete=models.CASCADE, related_name="comment_images")

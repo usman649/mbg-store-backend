@@ -63,7 +63,7 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductComment
-        fields = ('id', 'user', 'name', 'product', 'rating', 'comment', 'images')
+        fields = ('id', 'user', 'name', 'product', 'rating', 'comment', 'images', 'created_at')
 
     def get_images(self, obj):
         queryset = obj.comment_images.all()
