@@ -148,7 +148,8 @@ class ProductViewSet(ViewSet):
             filters['available__gt'] = 0
         q = serializer.validated_data.get('q')
         if q:
-            filters['name__icontains'] = q
+            product_name = Q(name_uz__icontains=q) | Q(name_ru__icontains=q)
+            # filters['name_uz__icontains'] = q or filters['name_ru__icontains']
 
         category = serializer.validated_data.get('category')
         if category:
@@ -181,7 +182,7 @@ class ProductViewSet(ViewSet):
         if store is not None:
             filters['store__id__in'] = store
         products = get_product(page=int(page), filters=filters, context={"request": request}, page_size=int(size),
-                               sort=sort)
+                               sort=sort, product_name=product_name)
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
@@ -207,7 +208,8 @@ class ProductViewSet(ViewSet):
     def filter_products_name(self, request):
         queryset = request.query_params.get('q')
         if queryset:
-            products = Product.objects.filter(name__icontains=queryset).values_list('name', flat=True)
+            products = Product.objects.filter(
+                (Q(name_uz__icontains=queryset) | Q(name_ru__icontains=queryset))).values_list('name', flat=True)
             stores = Store.objects.filter(brand_name__icontains=queryset).values_list('brand_name', flat=True)
             products = list(set(products) | set(stores))
         else:
@@ -222,44 +224,61 @@ class ProductViewSet(ViewSet):
     )
     def create_comment(self, request):
         data = request.data
-        files = request.FILES.getlist('images')
+        files = request.FILES.getlist('images')  # Fetching uploaded images if any
         user = request.user
-        if not data.get('product_id'):
-            return Response(
-                data={'result': '', 'error': 'Product id not sent', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
 
+        # Check if product_id is provided
+        if 'product_id' not in data:
+            return Response(
+                data={'result': '', 'error': 'Product id not sent', 'ok': False},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Check if user is authenticated
         if not user.is_authenticated:
             return Response(
-                data={"result": '', 'error': 'Not authenticated', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
+                data={"result": '', 'error': 'Not authenticated', 'ok': False},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
 
-        if int(data.get('rating')) > 5 or int(data.get('rating')) < 0:
+        # Validate rating value
+        rating = int(data.get('rating', 0))  # Default to 0 if rating is not provided
+        if rating > 5 or rating < 0:
             return Response(
                 data={'result': '', 'error': 'The rating cannot be less than zero or greater than five', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        product = Product.objects.filter(id=data['product_id']).first()
+        # Check if the product exists
+        product_id = data.get('product_id')
+        product = Product.objects.filter(id=product_id).first()
         if not product:
             return Response(
                 data={'result': '', 'error': 'This product is not available', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        serializer = CommentSerializer(
-            data={'user': user.id, 'product': product.id, 'comment': data['comment'], 'name': data['name']},
-            context={'request': request})
+
+        # Validating and saving comment data
+        serializer = CommentSerializer(data=data, context={'request': request})
         if serializer.is_valid():
-            commit = serializer.save()
-            if commit.rating != 0:
+            comment_instance = serializer.save()
+
+            # Update product's rating if comment has a rating
+            if rating != 0:
                 new_rating = round(
-                    (product.rating * product.rating_count + float(data.get('rating'))) / (product.rating_count + 1),
-                    ndigits=1)
+                    (product.rating * product.rating_count + rating) / (product.rating_count + 1),
+                    ndigits=1
+                )
                 product.rating_count += 1
                 product.rating = new_rating
                 product.save(update_fields=['rating_count', 'rating'])
+
+            # Saving comment images if any
             if files:
                 for file in files:
-                    commit_image = CommentImage.objects.create(image=file, comment=commit)
-                    commit_image.save()
+                    comment_image = CommentImage.objects.create(image=file, comment=comment_instance)
+                    comment_image.save()
+
             return Response({"result": serializer.data, "ok": True}, status=status.HTTP_201_CREATED)
         else:
             return Response({"result": '', "error": serializer.errors, 'ok': False},
