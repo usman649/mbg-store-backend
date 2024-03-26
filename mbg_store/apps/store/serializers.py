@@ -173,7 +173,8 @@ class ProductDetailSerializer(ProductSerializer):
                                                         many=True, context=self.context).data
         data['related_products'] = ProductSerializer(get_filter_by_order(instance.id), many=True,
                                                      context=self.context).data
-        data['comments'] = CommentSerializer(ProductComment.objects.filter(product_id=instance.id), many=True).data
+        data['comments'] = CommentSerializer(ProductComment.objects.filter(product_id=instance.id), many=True,
+                                             context=self.context).data
         return data
 
 
