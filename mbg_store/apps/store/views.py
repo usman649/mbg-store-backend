@@ -224,6 +224,7 @@ class ProductViewSet(ViewSet):
     )
     def create_comment(self, request):
         data = request.data
+        data = request.data.copy()
         files = request.FILES.getlist('images')  # Fetching uploaded images if any
         user = request.user
 
@@ -257,7 +258,8 @@ class ProductViewSet(ViewSet):
                 data={'result': '', 'error': 'This product is not available', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
-
+        data['user'] = user.id
+        data['product'] = product_id
         # Validating and saving comment data
         serializer = CommentSerializer(data=data, context={'request': request})
         if serializer.is_valid():

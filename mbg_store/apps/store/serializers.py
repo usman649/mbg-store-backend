@@ -264,6 +264,7 @@ class CommentCreateSerializer(serializers.Serializer):
     rating = serializers.IntegerField(required=False)
     comment = serializers.CharField(max_length=300, required=False)
     images = serializers.ListField(child=serializers.FileField(required=False), required=False)
+    name = serializers.CharField(max_length=100, required=False)
 
 
 class CreatedOrderSerializer(serializers.Serializer):
