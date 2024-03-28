@@ -138,7 +138,7 @@ class ProductViewSet(ViewSet):
         serializer.is_valid(raise_exception=True)
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
-
+        product_name = None
         filters = {}
         comments = serializer.validated_data.get('comments')
         if comments:

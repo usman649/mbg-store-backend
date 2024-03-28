@@ -25,7 +25,8 @@ class TelegramUserViewSet(ViewSet):
                 return Response({'error': "Telegram ID not found", 'ok': True, 'user': False},
                                 status=status.HTTP_200_OK)
             else:
-                return Response({'result': TelegramUserSerializer(user).data, 'user': True, 'ok': True}, status=status.HTTP_200_OK)
+                return Response({'result': TelegramUserSerializer(user).data, 'user': True, 'ok': True},
+                                status=status.HTTP_200_OK)
         else:
             return Response({'error': "Telegram ID not found or not telegram_id", 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
@@ -44,7 +45,7 @@ class TelegramUserViewSet(ViewSet):
                 serializer.save()
                 return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
             else:
-                return Response({'error': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
         else:
             serializer = TelegramUserSerializer(user, data=data, partial=True)
             if serializer.is_valid():
