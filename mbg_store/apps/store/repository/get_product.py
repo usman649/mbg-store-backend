@@ -15,15 +15,17 @@ SORT_MAP = {
 def get_product(context, sort=None, filters=None, page=1, page_size=10, product_name=None):
     order_by = SORT_MAP.get(sort, '-number_of_sales')
     if filters is None:
-        products_query = Product.objects.filter(is_active=True).order_by(order_by)
+        products_query = Product.objects.filter(is_active=True, product__is_verified=True).order_by(order_by)
     elif type(filters) is dict and product_name is not None:
-        products_query = Product.objects.filter(product_name).filter(**filters).order_by(order_by).distinct()
+        products_query = Product.objects.filter(product_name, is_active=True, product__is_verified=True).filter(
+            **filters).order_by(order_by).distinct()
     elif type(filters) is dict and product_name is None:
-        products_query = Product.objects.filter(**filters).order_by(order_by).distinct()
+        products_query = Product.objects.filter(**filters, is_active=True, product__is_verified=True).order_by(
+            order_by).distinct()
     elif product_name:
-        products_query = Product.objects.filter(product_name)
+        products_query = Product.objects.filter(product_name, is_active=True, product__is_verified=True)
     else:
-        products_query = Product.objects.filter(filters).order_by(order_by)
+        products_query = Product.objects.filter(filters, is_active=True, product__is_verified=True).order_by(order_by)
     total_count = products_query.aggregate(total_count=Count('id'))['total_count']
 
     paginator = Paginator(products_query, page_size)

@@ -203,7 +203,8 @@ class ProductViewSet(ViewSet):
         ],
         operation_summary="Filter Products by Name",
         operation_description="This endpoint filters products by their name and brand name.",
-        responses={200: "OK - Successful response"}
+        responses={200: "OK - Successful response"},
+        tags=['Store']
     )
     def filter_products_name(self, request):
         queryset = request.query_params.get('q')
@@ -223,7 +224,6 @@ class ProductViewSet(ViewSet):
         tags=['Product']
     )
     def create_comment(self, request):
-        data = request.data
         data = request.data.copy()
         files = request.FILES.getlist('images')  # Fetching uploaded images if any
         user = request.user

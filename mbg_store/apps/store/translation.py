@@ -1,6 +1,6 @@
 from modeltranslation.translator import translator, TranslationOptions
 
-from .models import Category, Product, Store
+from .models import Category, Product, Store, BasicProduct
 
 
 class StoreTranslationOptions(TranslationOptions):
@@ -17,8 +17,15 @@ class CategoryTranslationOptions(TranslationOptions):
 translator.register(Category, CategoryTranslationOptions)
 
 
+class BasicProductTranslationOptions(TranslationOptions):
+    fields = ('name', 'description', 'amount_type')
+
+
+translator.register(BasicProduct, BasicProductTranslationOptions)
+
+
 class ProductTranslationOptions(TranslationOptions):
-    fields = ('name', 'description')
+    fields = ('name', 'description', 'amount_type')
 
 
 translator.register(Product, ProductTranslationOptions)

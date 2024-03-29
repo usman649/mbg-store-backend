@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 from .models import (
     Store,
+    BasicProduct,
     Product,
     ProductImage,
     Order,
@@ -138,9 +139,9 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'name', 'price', 'discount_price', 'discount', 'description',
-                  'available', 'number_of_sales',
-                  'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images']
+        fields = ['id', 'name', 'amount_type', 'price', 'discount_price', 'discount', 'description',
+                  'available', 'number_of_sales', 'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup',
+                  'store', 'images']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -152,9 +153,10 @@ class ProductSerializer(serializers.ModelSerializer):
                 language = accept_language
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
         self.fields['description'] = serializers.CharField(source=f'description_{language}')
+        self.fields['amount_type'] = serializers.CharField(source=f'amount_type_{language}')
 
     def get_images(self, obj):
-        queryset = obj.product_images.all()
+        queryset = ProductImage.objects.filter(product_id=obj.product_id)
         serializer = ProductImageSerializer(queryset, many=True, context=self.context)
         return serializer.data
 
