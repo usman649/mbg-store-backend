@@ -79,20 +79,20 @@ class UserViewSet(ViewSet):
             return Response({'result': '', "error": "Invalid data", 'ok': False}, status.HTTP_400_BAD_REQUEST)
         otp = OTP.objects.filter(otp_key=otp_key, reset=False).first()
         if not otp:
-            return Response({'result': "", 'errors': 'Invalid OtpKey', 'ok': False},
+            return Response({'result': "", 'error': 'Invalid OtpKey', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
         elif otp.expires_at < timezone.now():
-            return Response({'result': '', 'errors': 'Expired OtpKey', 'ok': False},
+            return Response({'result': '', 'error': 'Expired OtpKey', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
 
         elif otp.otp_code != otp_code:
-            return Response({'result': "", 'errors': 'Invalid OtpCode', 'ok': False},
+            return Response({'result': "", 'error': 'Invalid OtpCode', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
 
         elif otp.expires_at > timezone.now() and otp.otp_code == otp_code:
             user = _get_user_by_otp_key(otp_key)
             if not user:
-                return Response({'result': "", 'errors': 'User does not exist', 'ok': False},
+                return Response({'result': "", 'error': 'User does not exist', 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
             else:
                 _delete_recent_otps(user.id)
@@ -123,7 +123,7 @@ class UserViewSet(ViewSet):
         password = data.get('password')
         phone_number = data.get('phone_number')
         if phone_number is None or password is None:
-            return Response({'result': '', 'errors': 'Invalid data', 'ok': False},
+            return Response({'result': '', 'error': 'Invalid data', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
         user = User.objects.filter(phone_number=phone_number).first()
         if not user:
@@ -192,7 +192,7 @@ class UserViewSet(ViewSet):
         if not old_otp or not old_reset_password:
             return Response({'result': '', 'error': 'Invalid otp_key', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-        elif old_otp.expires_at > timezone.now() or (old_reset_password and old_reset_password):
+        elif old_otp.expires_at > timezone.now() or old_otp.expires_at > timezone.now():
             return Response(
                 {'result': '', 'error': 'A verification code has been sent and has not expired', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST)
@@ -332,20 +332,20 @@ class UserPasswordResetView(ViewSet):
             return Response({'result': '', "error": "Invalid data", 'ok': False}, status.HTTP_400_BAD_REQUEST)
         otp = OTP.objects.filter(otp_key=otp_key, reset=True).first()
         if not otp:
-            return Response({'result': "", 'errors': 'Invalid OtpKey', 'ok': False},
+            return Response({'result': "", 'error': 'Invalid OtpKey', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
         elif otp.expires_at < timezone.now():
-            return Response({'result': '', 'errors': 'Expired OtpKey', 'ok': False},
+            return Response({'result': '', 'error': 'Expired OtpKey', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
 
         elif otp.otp_code != otp_code:
-            return Response({'result': "", 'errors': 'Invalid OtpCode', 'ok': False},
+            return Response({'result': "", 'error': 'Invalid OtpCode', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
 
         elif otp.expires_at > timezone.now() and otp.otp_code == otp_code:
             user = _get_user_by_otp_key(otp_key)
             if not user:
-                return Response({'result': "", 'errors': 'User does not exist', 'ok': False},
+                return Response({'result': "", 'error': 'User does not exist', 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
             else:
                 _delete_recent_otps(user.id)
@@ -370,9 +370,9 @@ class UserPasswordResetView(ViewSet):
         data = request.data
         change = ChangePassword.objects.filter(confirmed_key=token).first()
         if not change:
-            return Response({'result': "", 'errors': 'Not Found'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'result': "", 'error': 'Not Found'}, status=status.HTTP_404_NOT_FOUND)
         elif change.expires_at < timezone.now():
-            return Response({'result': "", 'errors': 'Expired Token'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({'result': "", 'error': 'Expired Token'}, status=status.HTTP_401_UNAUTHORIZED)
         else:
             user = User.objects.filter(id=change.user_id).first()
             serializer = UserCreateSerializer(
@@ -382,5 +382,5 @@ class UserPasswordResetView(ViewSet):
                 change.delete()
                 return Response({'result': 'User password updated', 'ok': True}, status=status.HTTP_200_OK)
             else:
-                return Response({'result': '', 'errors': serializer.errors, 'ok': False},
+                return Response({'result': '', 'error': serializer.errors, 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
