@@ -1,4 +1,5 @@
 from datetime import timedelta
+from uuid import uuid4
 
 from django.contrib.auth.hashers import check_password
 from django.utils import timezone
@@ -10,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import User, OTP
+from .models import User, OTP, ChangePassword
 from .serializers import UserCreateSerializer, UserGetSerializer, UserUpdateSerializer
 from .utils import _send_notification, _get_user_by_otp_key, _generate_otp_code, _delete_recent_otps
 
@@ -102,6 +103,7 @@ class UserViewSet(ViewSet):
                 _send_notification(message=message)
                 return Response({'result': 'User verified', 'ok': True}, status=status.HTTP_200_OK)
 
+    # ---------------------------------------------- USER LOGIN -------------------------------------------------------
     @swagger_auto_schema(
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
@@ -116,7 +118,6 @@ class UserViewSet(ViewSet):
                                              'refresh_token': openapi.Schema(type=openapi.TYPE_STRING,
                                                                              description='refresh token')}))},
         tags=['User Authentication'])
-    # ---------------------------------------------- USER LOGIN -------------------------------------------------------
     def login(self, request):
         data = request.data
         password = data.get('password')
@@ -166,43 +167,63 @@ class UserViewSet(ViewSet):
         if not user:
             return Response({'result': '', 'error': 'Invalid otp_key', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-        recent_otps = OTP.objects.filter(user_id=user.id, reset=False)
-        latest_otp = recent_otps.order_by('-created_at').first()
+        resent_otps = OTP.objects.filter(user_id=user.id, reset=False)
+        latest_otp = resent_otps.order_by('-created_at').first()
+        last_resent_otp = OTP.objects.filter(user_id=user.id, reset=True).order_by('-created_at')
         if latest_otp.otp_key != key:
             return Response({'result': '', 'error': 'OTP key has already been used', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
 
-        recent_otps = OTP.objects.filter(user_id=user.id, reset=False)
-        if len(recent_otps) >= 3:
-            if latest_otp.created_at > timezone.now() - timedelta(hours=12):
+        resent_otps = OTP.objects.filter(user_id=user.id, reset=False)
+        reset_password = OTP.objects.filter(user_id=user.id, reset=True)
+        if len(resent_otps) >= 3 or len(reset_password) >= 3:
+            if latest_otp.created_at > timezone.now() - timedelta(
+                    hours=12) or last_resent_otp.created_at < timezone.now() - timedelta(hours=12):
                 return Response(
                     {'result': '',
-                     'error': f'Maximum resend limit exceeded for the last {latest_otp.created_at + timedelta(hours=12)} hours',
-                     'ok': False},
+                     'error': f'Maximum resend limit exceeded for the last '
+                              f'{latest_otp.created_at + timedelta(hours=12)} hours', 'ok': False},
                     status=status.HTTP_400_BAD_REQUEST)
             else:
                 _delete_recent_otps(user.id)
 
         old_otp = OTP.objects.filter(otp_key=key, reset=False).first()
-        if not old_otp:
+        old_reset_password = OTP.objects.filter(otp_key=key, reset=True).first()
+        if not old_otp or not old_reset_password:
             return Response({'result': '', 'error': 'Invalid otp_key', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-        elif old_otp.expires_at > timezone.now():
+        elif old_otp.expires_at > timezone.now() or (old_reset_password and old_reset_password):
             return Response(
                 {'result': '', 'error': 'A verification code has been sent and has not expired', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST)
         else:
-            otp_code = _generate_otp_code()
-            new_otp = OTP.objects.create(user=old_otp.user, otp_code=otp_code)
-            new_otp.expires_at = new_otp.created_at + timedelta(minutes=1)
-            new_otp.save()
+            if old_otp:
+                otp_code = _generate_otp_code()
+                new_otp = OTP.objects.create(user=old_otp.user, otp_code=otp_code)
+                new_otp.expires_at = new_otp.created_at + timedelta(minutes=1)
+                new_otp.save()
 
-            message = (f' Project: MBG \nuser: {old_otp.user.id} \nphone_number: {old_otp.user.phone_number}'
-                       f'\ncode: {otp_code} \notp_key: {new_otp.otp_key} '
-                       f'\nexpires: {new_otp.expires_at}')
-            _send_notification(message=message)
+                message = (f' Project: MBG \nuser: {old_otp.user.id} \nphone_number: {old_otp.user.phone_number}'
+                           f'\ncode: {otp_code} \notp_key: {new_otp.otp_key} '
+                           f'\nexpires: {new_otp.expires_at}')
+                _send_notification(message=message)
 
-            return Response({'result': {"otp_key": new_otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
+                return Response({'result': {"otp_key": new_otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
+            elif resent_otps:
+                otp_code = _generate_otp_code()
+                reset_password_otp = OTP.objects.create(user=old_otp.user, otp_code=otp_code, reset=True)
+                reset_password_otp.expires_at = reset_password_otp.created_at + timedelta(minutes=2)
+                reset_password_otp.save()
+                message = (
+                    f' Project: MBG \nuser: {user.id} \n'
+                    f'phone_number: {user.phone_number}\n'
+                    f'code: {otp_code}\n'
+                    f'type: Reset'
+                    f'\notp_key: {reset_password_otp.otp_key} '
+                    f'\nexpires: {reset_password_otp.expires_at}')
+                _send_notification(message)
+                return Response({'result': {"otp_key": reset_password_otp.otp_key}, 'ok': True},
+                                status=status.HTTP_201_CREATED)
 
     # ---------------------------------------------- AUTH ME -----------------------------------------------------------
     @swagger_auto_schema(
@@ -260,7 +281,7 @@ class UserPasswordResetView(ViewSet):
             required=['phone_number']
         ),
         responses={200: openapi.Response('User password has been updated')},
-        tags=['Password recovery']
+        tags=['User Authentication']
     )
     def reset_password(self, request):
         """Reset user password and send new password to user"""
@@ -269,110 +290,97 @@ class UserPasswordResetView(ViewSet):
         if phone_number:
             user = User.objects.filter(phone_number=phone_number).first()
             if user:
-                new_pass = get_random_string(length=9)
-                serializer = UserCreateSerializer(user, data=request.data, context={'password': new_pass}, partial=True)
-                if serializer.is_valid():
-                    serializer.save()
-                    message = (
-                        f' Project: MBG \nuser: {user.id} \n'
-                        f'phone_number: {user.phone_number} \n'
-                        f'Type: Reset password \n'
-                        f'New password: {new_pass} \n'
-                    )
-                    _send_notification(message=message)
-                    return Response(
-                        data={'result': 'Password sent to user', 'ok': True, }, status=status.HTTP_200_OK)
-                return Response(
-                    data={'result': '', 'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
-            return Response(data={'result': '', 'errors': 'User not found', 'ok': False},
+                otp_code = _generate_otp_code()
+                reset_password_otp = OTP.objects.create(user=user, otp_code=otp_code, reset=True)
+                expires_at = reset_password_otp.created_at + timedelta(minutes=1)
+                reset_password_otp.expires_at = expires_at
+                reset_password_otp.save()
+                message = (
+                    f' Project: MBG \nuser: {user.id} \n'
+                    f'phone_number: {user.phone_number}\n'
+                    f'code: {otp_code}\n'
+                    f'type: Reset'
+                    f'\notp_key: {reset_password_otp.otp_key} '
+                    f'\nexpires: {reset_password_otp.expires_at}')
+                _send_notification(message=message)
+                return Response({'result': {"otp_key": reset_password_otp.otp_key}, 'ok': True},
+                                status=status.HTTP_200_OK)
+            return Response({'result': '', "error": "User not found", 'ok': False},
                             status=status.HTTP_404_NOT_FOUND)
-        return Response(data={'result': '', 'errors': 'Phone number not provided', 'ok': False},
+        return Response({'result': '', "error": "Invalid phone number", 'ok': False},
                         status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             properties={
-                'old_password': openapi.Schema(type=openapi.TYPE_STRING, description='Old password'),
-                'new_password': openapi.Schema(type=openapi.TYPE_STRING, description='New password')
+                'otp_key': openapi.Schema(type=openapi.TYPE_STRING,
+                                          description='OTP key received during user password change'),
+                'otp_code': openapi.Schema(type=openapi.TYPE_STRING,
+                                           description='OTP code received during user password change'),
             },
-            required=['old_password', 'new_password']
+            required=['otp_key', 'otp_code'],
         ),
-        responses={200: openapi.Response('User password updated')},
-        tags=['Password recovery']
+        responses={200: openapi.Response('token')},
+        tags=['User Authentication']
     )
-    def update_password(self, request):
+    def reset_verify_token(self, request):
         data = request.data
-        user = request.user
-        if not (data.get('new_password') and data.get('old_password')):
-            return Response(
-                data={'result': '', 'errors': 'Old or new password was not sent', 'ok': False},
-                status=status.HTTP_400_BAD_REQUEST)
+        otp_code = data.get('otp_code')
+        otp_key = data.get('otp_key')
+        if otp_code is None or otp_key is None:
+            return Response({'result': '', "error": "Invalid data", 'ok': False}, status.HTTP_400_BAD_REQUEST)
+        otp = OTP.objects.filter(otp_key=otp_key, reset=True).first()
+        if not otp:
+            return Response({'result': "", 'errors': 'Invalid OtpKey', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        elif otp.expires_at < timezone.now():
+            return Response({'result': '', 'errors': 'Expired OtpKey', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
 
-        if user:
-            if user.is_authenticated:
-                user = User.objects.filter(id=user.id).first()
-                if check_password(data['old_password'], user.password):
-                    serializer = UserCreateSerializer(
-                        user, data=data, partial=True, context={'password': data['new_password']})
-                    if serializer.is_valid():
-                        serializer.save()
-                        return Response(
-                            data={'result': 'User password updated', 'ok': True},
-                            status=status.HTTP_200_OK
-                        )
-                    return Response(
-                        data={'result': serializer.data, 'ok': True}, status=status.HTTP_400_BAD_REQUEST
-                    )
-                return Response(
-                    data={'result': '', 'errors': 'The old password is wrong', 'ok': False},
-                    status=status.HTTP_404_NOT_FOUND
-                )
-            return Response(
-                data={'result': '', 'error': 'User not authenticated or Invalid access_token', 'ok': False},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        return Response(
-            data={'result': '', 'errors': 'User not found', 'ok': False},
-            status=status.HTTP_404_NOT_FOUND
-        )
+        elif otp.otp_code != otp_code:
+            return Response({'result': "", 'errors': 'Invalid OtpCode', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        elif otp.expires_at > timezone.now() and otp.otp_code == otp_code:
+            user = _get_user_by_otp_key(otp_key)
+            if not user:
+                return Response({'result': "", 'errors': 'User does not exist', 'ok': False},
+                                status=status.HTTP_400_BAD_REQUEST)
+            else:
+                _delete_recent_otps(user.id)
+                token = ChangePassword.objects.create(user_id=user.id)
+                expires_at = token.created_at + timedelta(minutes=2)
+                token.expires_at = expires_at
+                token.save()
+                return Response({'result': token.confirmed_key, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             properties={
-                'old_password': openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description='Old password'
-                )
-            }
+                'new_password': openapi.Schema(type=openapi.TYPE_STRING, description='New password')
+            },
+            required=['new_password']
         ),
-        responses={200: openapi.Response('User password detected')},
-        tags=['Password recovery']
+        responses={200: openapi.Response('User password updated')},
+        tags=['User Authentication']
     )
-    def check_old_password(self, request):
-        user = request.user
+    def change_password(self, request, token: uuid4):
         data = request.data
-
-        if not data.get('old_password'):
-            return Response(
-                data={'result': '', 'errors': 'The old password was not sent', 'ok': False},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if user:
-            if user.is_authenticated:
-                if check_password(data.get('old_password'), user.password):
-                    return Response(data={'result': 'User password detected', 'ok': True}, status=status.HTTP_200_OK)
-                return Response(
-                    data={'result': '', 'errors': 'User password is incorrect', 'ok': False},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            return Response(
-                data={'result': '', 'errors': 'User not authenticated or Invalid access_token', 'ok': False},
-                status=status.HTTP_404_NOT_FOUND
-            )
-        return Response(
-            data={'result': '', 'error': 'User not authenticated or Invalid access_token', 'ok': False},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        change = ChangePassword.objects.filter(confirmed_key=token).first()
+        if not change:
+            return Response({'result': "", 'errors': 'Not Found'}, status=status.HTTP_404_NOT_FOUND)
+        elif change.expires_at < timezone.now():
+            return Response({'result': "", 'errors': 'Expired Token'}, status=status.HTTP_401_UNAUTHORIZED)
+        else:
+            user = User.objects.filter(id=change.user_id).first()
+            serializer = UserCreateSerializer(
+                user, data=data, partial=True, context={'password': data['new_password']})
+            if serializer.is_valid():
+                serializer.save()
+                change.delete()
+                return Response({'result': 'User password updated', 'ok': True}, status=status.HTTP_200_OK)
+            else:
+                return Response({'result': '', 'errors': serializer.errors, 'ok': False},
+                                status=status.HTTP_400_BAD_REQUEST)

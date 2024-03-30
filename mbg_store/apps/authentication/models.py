@@ -65,3 +65,14 @@ class OTP(models.Model):
 
     def __str__(self):
         return self.user.phone_number
+
+
+class ChangePassword(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    confirmed_key = models.CharField(default=uuid.uuid4, max_length=200)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(blank=True, null=True)
+
+    def __str__(self):
+        return self.user.phone_number
