@@ -1,3 +1,4 @@
+from django.contrib.postgres.search import  TrigramDistance
 from django.db.models import Q, F
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -540,12 +541,8 @@ class OrderViewSet(ViewSet):
         tags=['Order']
     )
     def get_order_list(self, request):
-        orders = Order.objects.filter(user=request.user).all()
-        if orders:
-            serializer = OrderDetailSerializer(orders, many=True)
-            return Response(
-                data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
-            )
+        orders = Order.objects.filter(user=request.user)
+        serializer = OrderDetailSerializer(orders, many=True)
         return Response(
-            {'response': 'Order not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
+            data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
         )
