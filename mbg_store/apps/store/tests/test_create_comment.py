@@ -13,19 +13,6 @@ class TestCreateComment(APITestCase):
                                         password='password')
         self.client.force_authenticate(user=self.user)
 
-        self.fileFp = open('apps/store/tests/test_media/produc.jpg', 'rb')
-        self.fileFp2 = open('apps/store/tests/test_media/p1.jpg', 'rb')
-        self.comment = {
-            "name": "salom",
-            "product_id": 2,
-            "rating": 5,
-            "comment": "string",
-            "images": [
-                self.fileFp,
-                self.fileFp2
-            ]
-        }
-
         self.content_type = 'multipart/form-data; boundary=BoUnDaRyStRiNg'
 
         self.store = Store.objects.create(
@@ -45,6 +32,20 @@ class TestCreateComment(APITestCase):
                 rating_count=1
             )
             self.product.save()
+        self.product_id = Product.objects.first()
+
+        self.fileFp = open('apps/store/tests/test_media/produc.jpg', 'rb')
+        self.fileFp2 = open('apps/store/tests/test_media/p1.jpg', 'rb')
+        self.comment = {
+            "name": "salom",
+            "product_id": self.product_id.id,
+            "rating": 5,
+            "comment": "string",
+            "images": [
+                self.fileFp,
+                self.fileFp2
+            ]
+        }
 
     def create_comment(self):
         return self.client.post(
@@ -60,7 +61,6 @@ class TestCreateComment(APITestCase):
 
     def test_create_valid_data(self):
         result = self.create_comment()
-
         self.assertEqual(result.status_code, status.HTTP_201_CREATED)
 
     def test_create_invalid_rating(self):
@@ -74,7 +74,7 @@ class TestCreateComment(APITestCase):
         self.assertEqual(first=result.data.get('result').get('comment'), second='Good!')
 
     def test_create_check_rating(self):
-        old_rating = Product.objects.filter(id=2).first().rating
+        old_rating = Product.objects.filter(id=Product.objects.last().id).first().rating
 
         self.comment['rating'] = 4
         result = self.create_comment()
@@ -86,8 +86,8 @@ class TestCreateComment(APITestCase):
 
         self.assertEqual(result.status_code, status.HTTP_201_CREATED)
 
-        then_rating = Product.objects.filter(id=2).first().rating
-        then_rating_count = Product.objects.filter(id=2).first().rating_count
+        then_rating = Product.objects.filter(id=Product.objects.last().id).first().rating
+        then_rating_count = Product.objects.filter(id=Product.objects.last().id).first().rating_count
 
         self.assertEqual(
             round((float(old_rating) + 4 + 2) / 3, ndigits=1), round((then_rating + 4 + 2) / 3, ndigits=1)
@@ -99,8 +99,8 @@ class TestCreateComment(APITestCase):
 
         self.assertEqual(result.status_code, status.HTTP_201_CREATED)
 
-        then_rating = Product.objects.filter(id=1).first().rating
-        then_rating_count = Product.objects.filter(id=1).first().rating_count
+        then_rating = Product.objects.filter(id=self.product_id.id).first().rating
+        then_rating_count = Product.objects.filter(id=self.product_id.id).first().rating_count
         self.assertEqual((then_rating, then_rating_count), (5, 1))
 
     def test_create_rating_negative(self):

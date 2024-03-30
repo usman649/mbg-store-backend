@@ -13,7 +13,7 @@ class VerificationTest(APITestCase):
         self.phone_number = "+998901234567"
         self.user = User.objects.create(phone_number=self.phone_number, password=make_password('root'))
         self.otp = OTP.objects.create(user=self.user)
-        self.otp.expires_at = self.otp.created_at + timedelta(minutes=3)
+        self.otp.expires_at = self.otp.created_at + timedelta(minutes=1)
         self.otp.save()
 
     def test_verification(self):
@@ -42,7 +42,7 @@ class VerificationTest(APITestCase):
     def test_verification_with_invalid_otp_code(self):
         data = {
             "OtpKey": self.otp.otp_key,
-            "OtpCode": '12231232'
+            "OtpCode": '12231'
         }
         response = self.client.post(reverse('verify'), data, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
