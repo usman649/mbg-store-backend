@@ -37,8 +37,10 @@ class OrderTest(APITestCase):
         self.data = {
             "type": "D",
             "products": [
-                {"product": random.randint(1, 10), "quantity": random.randint(1, 10)},
-                {"product": random.randint(1, 10), "quantity": random.randint(1, 10)}
+                {"product": random.randint(Product.objects.first().id, Product.objects.last().id),
+                 "quantity": random.randint(1, 10)},
+                {"product": random.randint(Product.objects.first().id, Product.objects.last().id),
+                 "quantity": random.randint(1, 10)}
             ]
         }
         self.invalid_data = {

@@ -12,7 +12,7 @@ class DeleteShippingTest(APITestCase):
         self.client.force_authenticate(user=self.user)
 
     def create_shipping(self):
-        response = self.client.post(
+        self.response = self.client.post(
             path=reverse('create_shipping'),
             data=json.dumps(
                 {
@@ -28,14 +28,14 @@ class DeleteShippingTest(APITestCase):
             ),
             content_type='application/json'
         )
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(self.response.status_code, status.HTTP_201_CREATED)
 
     def test_delete_shipping(self):
         self.create_shipping()
 
         response = self.client.delete(
             path=reverse('delete_shipping'),
-            data=json.dumps({'id': 1}),
+            data=json.dumps({'id': self.response.data['result'].get('id')}),
             content_type='application/json'
         )
 
