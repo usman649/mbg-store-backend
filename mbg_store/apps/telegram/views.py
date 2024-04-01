@@ -53,3 +53,17 @@ class TelegramUserViewSet(ViewSet):
                 return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
             else:
                 return Response({'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+    @swagger_auto_schema(
+        responses={200: openapi.Response(description="Successful response", schema=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={'result': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(
+                type=openapi.TYPE_OBJECT,
+                properties={'telegram_id': openapi.Schema(type=openapi.TYPE_STRING),
+                            'language': openapi.Schema(type=openapi.TYPE_STRING), }, ), ),
+                        'ok': openapi.Schema(type=openapi.TYPE_BOOLEAN), }, ))},
+        tags=['Telegram User']
+    )
+    def get_all_users(self, request):
+        users = TelegramUser.objects.all().values('telegram_id', 'language')
+        return Response({'result': users, 'ok': True}, status=status.HTTP_200_OK)
