@@ -327,7 +327,7 @@ class ProductViewSet(ViewSet):
         user = request.user
         if user.is_authenticated:
             products = Product.objects.filter(featured=user)
-            serializer = ProductSerializer(products, many=True)
+            serializer = ProductSerializer(products, many=True, context={'request': request})
             return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
         return Response({"result": '', 'error': 'Unauthorized', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
 

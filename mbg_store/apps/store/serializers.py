@@ -1,6 +1,6 @@
 from django.db.models import Count
 from rest_framework import serializers
-
+from ..authentication.models import User
 from .models import (
     Store,
     BasicProduct,
@@ -161,9 +161,15 @@ class ProductSerializer(serializers.ModelSerializer):
         return serializer.data
 
     def to_representation(self, instance):
+        request = self.context.get('request')
         data = super().to_representation(instance)
         store = GetStoreSerializer(Store.objects.filter(id=instance.store_id).first()).data
         data['store'] = store
+        if (request and hasattr(request, 'user') and
+                User.objects.filter(id=request.user.id, featured_products__product_id=instance.id).exists()):
+            data['featured_product'] = True
+        else:
+            data['featured_product'] = False
         return data
 
 
