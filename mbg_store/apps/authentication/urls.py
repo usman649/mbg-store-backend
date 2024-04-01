@@ -14,9 +14,10 @@ urlpatterns = [
 
     path('update/', UserViewSet.as_view({'patch': 'user_edit'}), name='update'),
 
-    path('reset/password/', UserPasswordResetView.as_view({'patch': 'reset_password'}), name='reset_password'),
-    path('update/password/', UserPasswordResetView.as_view({'patch': 'update_password'}), name='update_password'),
-    path('check/password/', UserPasswordResetView.as_view({'post': 'check_old_password'}), name='check_password')
+    path('reset/password/', UserPasswordResetView.as_view({'post': 'reset_password'}), name='reset_password'),
+    path('update/password/<uuid:token>', UserPasswordResetView.as_view({'post': 'change_password'}), name='update_password'),
+    path('check/reset_token/', UserPasswordResetView.as_view({'post': 'reset_verify_token'}),
+         name='check_password_reset_token')
 ]
 
 urlpatterns += router.urls
