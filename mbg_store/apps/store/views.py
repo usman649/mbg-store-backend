@@ -1,4 +1,4 @@
-from django.contrib.postgres.search import  TrigramDistance
+from django.contrib.postgres.search import TrigramDistance
 from django.db.models import Q, F
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -210,10 +210,11 @@ class ProductViewSet(ViewSet):
     def filter_products_name(self, request):
         queryset = request.query_params.get('q')
         if queryset:
-            products = Product.objects.filter(
-                (Q(name_uz__icontains=queryset) | Q(name_ru__icontains=queryset))).values_list('name', flat=True)
+            products_uz = Product.objects.filter(name_uz__icontains=queryset).values_list('name_uz', flat=True)
+            products_ru = Product.objects.filter(name_ru__icontains=queryset).values_list('name_ru', flat=True)
             stores = Store.objects.filter(brand_name__icontains=queryset).values_list('brand_name', flat=True)
-            products = list(set(products) | set(stores))
+            products = list(products_uz) + list(products_ru) + list(stores)
+
         else:
             products = []
 
