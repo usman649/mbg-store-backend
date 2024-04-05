@@ -525,7 +525,7 @@ class OrderViewSet(ViewSet):
         tags=['Order']
     )
     def get_order_item(self, request, pk):
-        order = Order.objects.filter(id=pk).first()
+        order = Order.objects.filter(id=pk, user_id=request.user.id).first()
         if order:
             serializer = OrderDetailSerializer(order)
             return Response(
