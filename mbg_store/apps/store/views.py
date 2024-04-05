@@ -420,7 +420,7 @@ class CheckPromoCodeView(ViewSet):
                 return Response({'result': '', 'error': promo_code['response'], 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
             else:
-                return Response({'result': 'Active promo code', 'ok': True}, status=status.HTTP_200_OK)
+                return Response({'result': promo_code['data'].discount, 'ok': True}, status=status.HTTP_200_OK)
 
 
 class OrderViewSet(ViewSet):
