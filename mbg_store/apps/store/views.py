@@ -262,12 +262,10 @@ class ProductViewSet(ViewSet):
             )
         data['user'] = user.id
         data['product'] = product_id
-        # Validating and saving comment data
         serializer = CommentSerializer(data=data, context={'request': request})
         if serializer.is_valid():
             comment_instance = serializer.save()
 
-            # Update product's rating if comment has a rating
             if rating != 0:
                 new_rating = round(
                     (product.rating * product.rating_count + rating) / (product.rating_count + 1),
@@ -277,7 +275,6 @@ class ProductViewSet(ViewSet):
                 product.rating = new_rating
                 product.save(update_fields=['rating_count', 'rating'])
 
-            # Saving comment images if any
             if files:
                 for file in files:
                     comment_image = CommentImage.objects.create(image=file, comment=comment_instance)
@@ -438,12 +435,11 @@ class OrderViewSet(ViewSet):
     def create(self, request):
         data = request.data
         user = request.user
-        user_id = User.objects.filter(id=user.id).first()
         serializer_data = CreatedOrderSerializer(data=data)
         if not serializer_data.is_valid():
             return Response({'result': '', "error": serializer_data.errors, 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-        serializer_data.validated_data['user'] = user_id.id
+        serializer_data.validated_data['user'] = user.id
         serializer = OrderSerializer(data=serializer_data.validated_data)
         if serializer.is_valid():
             serializer.validated_data['sale_price'] = 0
@@ -457,7 +453,8 @@ class OrderViewSet(ViewSet):
                 if product:
                     product_lst.append(product)
                     products_to_update.append((product, quantity))
-                    order_items.append(OrderItem(product=product, quantity=quantity))
+                    order_items.append(OrderItem(product=product, quantity=quantity, price=product.price,
+                                                 discount_price=product.discount_price))
 
                     serializer.validated_data['sale_price'] += (product.price - product.discount_price) * quantity
 
@@ -481,7 +478,8 @@ class OrderViewSet(ViewSet):
 
             return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
 
-        return Response({'result': '', 'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'result': '', 'error': serializer.errors, 'ok': False},
+                        status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
         request_body=openapi.Schema(

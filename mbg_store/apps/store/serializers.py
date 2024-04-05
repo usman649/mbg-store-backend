@@ -197,13 +197,14 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ('id', 'user', 'type', 'delivery_address', 'total_price', 'status', 'promo_code')
+        fields = ('id', 'user', 'full_name', 'phone_number', 'type', 'delivery_address',
+                  'total_price', 'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code')
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
-        fields = ('id', 'order', 'product', 'quantity')
+        fields = ('id', 'order', 'product', 'quantity', 'price', 'discount_price')
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
@@ -215,8 +216,8 @@ class OrderDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = (
-            'id', 'user', 'type', 'total_price', 'status', 'sale_price', 'sale_price_promo_code',
-            'delivery_price', 'created_at', 'delivery_address', 'promo_code')
+            'id', 'user', 'full_name', 'phone_number', 'type', 'total_price', 'status', 'sale_price',
+            'sale_price_promo_code', 'delivery_price', 'created_at', 'delivery_address', 'promo_code')
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
@@ -278,5 +279,8 @@ class CommentCreateSerializer(serializers.Serializer):
 class CreatedOrderSerializer(serializers.Serializer):
     type = serializers.ChoiceField(choices=ORDER_TYPE_CHOICES)
     products = ProductOrderSerializer(many=True)
+    full_name = serializers.CharField(max_length=100)
+    phone_number = serializers.CharField(max_length=14)
+    delivery_price = serializers.FloatField(required=False, allow_null=True)
     promocode = serializers.CharField(required=False, allow_blank=True)
     delivery_address = serializers.IntegerField(required=False)

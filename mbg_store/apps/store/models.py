@@ -175,6 +175,8 @@ class CommentImage(models.Model):
 
 class Order(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
+    full_name = models.CharField(max_length=100, blank=True, null=True)
+    phone_number = models.CharField(max_length=14, blank=True, null=True)
 
     type = models.CharField(max_length=10, choices=ORDER_TYPE_CHOICES, default='D')
     delivery_address = models.ForeignKey(ShippingAddress, on_delete=models.CASCADE, blank=True, null=True)
@@ -220,6 +222,8 @@ class Order(models.Model):
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    price = models.FloatField(default=0)
+    discount_price = models.FloatField(default=0)
     quantity = models.IntegerField(default=0)
 
     created_at = models.DateTimeField(auto_now_add=True)
