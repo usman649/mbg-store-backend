@@ -9,7 +9,8 @@ urlpatterns = [
     path('store/shipping/list/', ShippingAddressViewSet.as_view({'get': 'list'}), name='list_shipping'),
     path('store/shipping/update/<int:pk>/', ShippingAddressViewSet.as_view({'patch': 'updateview'}),
          name='update_shipping'),
-    path('store/shipping/delete/', ShippingAddressViewSet.as_view({'delete': 'delete'}), name='delete_shipping'),
+    path('store/shipping/delete/<int:pk>/', ShippingAddressViewSet.as_view({'delete': 'delete'}),
+         name='delete_shipping'),
 ]
 
 urlpatterns += router.urls

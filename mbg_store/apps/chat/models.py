@@ -41,3 +41,29 @@ class Message(models.Model):
 
     class Meta:
         ordering = ('created_at',)
+
+
+class Support(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='client')
+    email = models.EmailField(max_length=254)
+    topic = models.CharField(max_length=100)
+    description = models.CharField(max_length=200)
+
+    is_closed = models.BooleanField(default=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.email
+
+
+class SupportFile(models.Model):
+    support = models.ForeignKey(Support, on_delete=models.CASCADE, related_name='suport')
+    file = models.FileField(upload_to='supplies/', null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.support.email

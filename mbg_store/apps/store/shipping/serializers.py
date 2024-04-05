@@ -10,11 +10,23 @@ class ShippingCreateSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         if validated_data['main_address']:
-            main_address = ShippingAddress.objects.filter(main_address=True).first()
+            request = self.context.get('request')
+            main_address = ShippingAddress.objects.filter(user_id=request.user.id,
+                                                          main_address=True).first()
             if main_address:
                 main_address.main_address = False
                 main_address.save(update_fields=['main_address'])
         return super(ShippingCreateSerializer, self).create(validated_data)
+
+    def update(self, instance, validated_data):
+        if validated_data.get('main_address', False):
+            request = self.context.get('request')
+            main_address = ShippingAddress.objects.filter(user_id=request.user.id,
+                                                          main_address=True).exclude(id=instance.id).first()
+            if main_address:
+                main_address.main_address = False
+                main_address.save(update_fields=['main_address'])
+        return super(ShippingCreateSerializer, self).update(instance, validated_data)
 
 
 class ShippingSerializer(serializers.ModelSerializer):

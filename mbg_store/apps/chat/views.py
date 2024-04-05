@@ -4,8 +4,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
-from .models import Room
-from .serializers import RoomSerializer, MessageSerializer
+from .models import Room, Support, SupportFile
+from .serializers import RoomSerializer, MessageSerializer, SupportSerializer, SupportFileSerializer
 
 
 class RoomViewSet(ViewSet):
@@ -69,3 +69,37 @@ class RoomViewSet(ViewSet):
     )
     def get_get_room(self, request):
         return Response({'message': 'This is the GET request for adding a message'}, status=status.HTTP_200_OK)
+
+
+class SupportViewSet(ViewSet):
+    permission_classes = [IsAuthenticated]
+
+    @swagger_auto_schema(
+        request_body=SupportSerializer(),
+        responses={201: SupportSerializer()},
+        tags=['Chat']
+    )
+    def create(self, request):
+        data = request.data.copy()
+        files = request.FILES.getlist('files')
+        data['user'] = request.user.id
+        serializer = SupportSerializer(data=data)
+        if serializer.is_valid():
+            support_instance = serializer.save()
+            if files:
+                for file in files:
+                    support_file = SupportFile.objects.create(support=support_instance, file=file)
+                    support_file.save()
+            return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
+        else:
+            return Response({'result': '', 'error': serializer.errors,
+                             'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+    @swagger_auto_schema(
+        responses={200: SupportSerializer()},
+        tags=['Chat']
+    )
+    def list(self, request):
+        support = Support.objects.filter(user_id=request.user.id)
+        return Response({'result': SupportSerializer(support, many=True).data,
+                         'ok': True}, status=status.HTTP_200_OK)
