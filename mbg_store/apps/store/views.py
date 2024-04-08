@@ -20,7 +20,9 @@ from .serializers import (
     CommentSerializer,
     CreatedOrderSerializer,
     CommentCreateSerializer,
-    CategorySerializer, OrderDetailSerializer
+    CategorySerializer,
+    OrderDetailSerializer,
+    PromoCodeSerializer,
 )
 from .shipping.models import ShippingAddress
 from .utels.check_promocode import price_with_discount_promocode
@@ -419,7 +421,8 @@ class CheckPromoCodeView(ViewSet):
                 return Response({'result': '', 'error': promo_code['response'], 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
             else:
-                return Response({'result': promo_code['data'].discount, 'ok': True}, status=status.HTTP_200_OK)
+                return Response({'result': PromoCodeSerializer(promo_code["data"]).data, 'ok': True},
+                                status=status.HTTP_200_OK)
 
 
 class OrderViewSet(ViewSet):
