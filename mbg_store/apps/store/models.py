@@ -7,10 +7,15 @@ from .shipping.models import ShippingAddress
 from .utels.generate_promo_code import generate_promo_code
 
 ORDER_STATUS_CHOICES = (
-    (0, "BOOKED"),
-    (1, "IN_PROGRESS"),
-    (2, "DONE"),
-    (3, "CANCELLED")
+    (0, "Ожидает оплаты"),
+    (1, "Оплачено"),
+    (2, "Принят"),
+    (3, "В обработке"),
+    (4, "В пути"),
+    (5, "Готов к выдаче"),
+    (6, "Доставлен"),
+    (7, "Выдан"),
+    (8, "Отменен"),
 )
 
 ORDER_TYPE_CHOICES = (
