@@ -167,7 +167,7 @@ class ProductViewSet(ViewSet):
 
         discount = serializer.validated_data.get('discount')
         if discount is not None:
-            filters['discount__gt'] = discount
+            filters['discount__gte'] = discount
         free_shipping = serializer.validated_data.get('free_shipping')
         if free_shipping is not None:
             filters['free_shipping'] = free_shipping
