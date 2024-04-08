@@ -42,8 +42,11 @@ class RoomViewSet(ViewSet):
     def crate_message(self, request):
         room = Room.objects.filter(user_id=request.user.id).first()
         data = request.data.copy()
+        if room is None:
+            return Response({'result': '', 'error': 'Room not found'}, status=status.HTTP_400_BAD_REQUEST)
         data['user'] = request.user.id
         data['room'] = room.id
+        data['is_answered'] = False
         serializer = MessageSerializer(data=data)
         if serializer.is_valid():
             serializer.save()

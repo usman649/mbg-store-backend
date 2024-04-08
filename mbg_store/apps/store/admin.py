@@ -35,7 +35,7 @@ class BasicProductAdmin(admin.ModelAdmin):
                     amount_type_ru=form.cleaned_data['amount_type_ru']
                 )
             obj.save()
-        except Exception as e:
+        except Exception:
             pass
 
 

@@ -150,7 +150,6 @@ class ProductViewSet(ViewSet):
         q = serializer.validated_data.get('q')
         if q:
             product_name = Q(name_uz__icontains=q) | Q(name_ru__icontains=q)
-            # filters['name_uz__icontains'] = q or filters['name_ru__icontains']
 
         category = serializer.validated_data.get('category')
         if category:
