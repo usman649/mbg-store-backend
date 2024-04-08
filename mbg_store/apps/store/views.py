@@ -507,7 +507,7 @@ class OrderViewSet(ViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        order = Order.objects.filter(id=data.get('id')).first()
+        order = Order.objects.filter(id=data.get('id'), user_id=request.user.id).first()
         if order:
             serializer = OrderSerializer(order, data=data, partial=True)
             if serializer.is_valid():
@@ -545,3 +545,15 @@ class OrderViewSet(ViewSet):
         return Response(
             data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
         )
+    @swagger_auto_schema(
+        responses={200: OrderDetailSerializer()},
+        tags=['Order']
+    )
+    def get_last_order(self, request):
+        orders = Order.objects.filter(user=request.user).order_by('-created_at').first()
+        if orders:
+            serializer = OrderDetailSerializer(orders)
+            return Response({'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+        else:
+            return Response({'response': '', 'error': 'Order not found', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
