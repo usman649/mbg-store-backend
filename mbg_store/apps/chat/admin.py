@@ -13,10 +13,6 @@ class RoomAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'status')
     inlines = [MessageAdmin]
 
-    def save_model(self, request, obj, form, change):
-        obj.is_answered = True
-        super().save_model(request, obj, form, change)
-
 
 class SupportFileAdmin(admin.TabularInline):
     model = SupportFile
@@ -27,5 +23,3 @@ class SupportFileAdmin(admin.TabularInline):
 class SupportAdmin(admin.ModelAdmin):
     list_display = ('id', 'email', 'is_closed')
     inlines = [SupportFileAdmin]
-
-

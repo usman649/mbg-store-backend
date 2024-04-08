@@ -26,7 +26,7 @@ class UserViewSet(ViewSet):
     )
     def create(self, request):
         data = request.data
-        phone_number = User.objects.filter(phone_number=data['phone_number'], is_verified=False).first()
+        phone_number = User.objects.filter(phone_number=data.get('phone_number', ''), is_verified=False).first()
         if phone_number:
             all_otp = OTP.objects.filter(user_id=phone_number.id)
             latest_otp = all_otp.order_by('-created_at').first()

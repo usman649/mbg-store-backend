@@ -6,7 +6,7 @@ class Room(models.Model):
     name = models.CharField(max_length=100, default='Room')
     user = models.OneToOneField(User, on_delete=models.CASCADE)
 
-    status = models.BooleanField(default=False)
+    status = models.BooleanField(default=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -29,10 +29,10 @@ class Room(models.Model):
 class Message(models.Model):
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name='room')
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='user', null=True, blank=True)
-    text = models.TextField(null=True, blank=True)
+    text = models.TextField(blank=True)
     image = models.ImageField(upload_to='messages/', null=True, blank=True)
 
-    is_answered = models.BooleanField(default=False)
+    is_answered = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
