@@ -30,7 +30,7 @@ class SupportSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Support
-        fields = ['id', 'email', 'user', 'description', 'is_closed', 'created_at', 'files']
+        fields = ['id', 'email', 'user', 'topic', 'description', 'is_closed', 'created_at', 'files']
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
