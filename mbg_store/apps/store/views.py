@@ -1,4 +1,3 @@
-from django.contrib.postgres.search import TrigramDistance
 from django.db.models import Q, F
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -26,7 +25,6 @@ from .serializers import (
 )
 from .shipping.models import ShippingAddress
 from .utels.check_promocode import price_with_discount_promocode
-from ..authentication.models import User
 
 
 class CategoryViewSet(viewsets.ViewSet):
