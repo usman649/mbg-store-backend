@@ -14,6 +14,7 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, re_path, include
@@ -21,8 +22,6 @@ from django.views.static import serve
 from drf_yasg import openapi
 from drf_yasg.views import get_schema_view
 from rest_framework import permissions
-from rest_framework_simplejwt.views import TokenRefreshView, TokenVerifyView, TokenObtainPairView
-from django.conf import settings
 
 admin.site.site_header = 'MBG Store Admin'
 admin.site.site_title = 'MBG Store Admin'
@@ -50,9 +49,6 @@ urlpatterns = [
     path('api/v1/', include('apps.telegram.urls')),
     path('api/v1/', include('apps.chat.urls')),
 
-    path('api/v1/auth/refresh/', TokenRefreshView.as_view()),
-    # path('api/v1/auth/token/verify/', TokenVerifyView.as_view()),
-    # path('api/v1/auth/token/', TokenObtainPairView.as_view()),
 
     re_path(r'static/(?P<path>.*)$', serve, {'document_root': settings.STATIC_ROOT}),
     re_path(r'media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),

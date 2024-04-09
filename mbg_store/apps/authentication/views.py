@@ -6,9 +6,11 @@ from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from .models import User, OTP, ChangePassword
 from .serializers import UserCreateSerializer, UserGetSerializer, UserUpdateSerializer
@@ -383,3 +385,44 @@ class UserPasswordResetView(ViewSet):
             else:
                 return Response({'result': '', 'error': serializer.errors, 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
+
+
+class TokenRefreshView(TokenRefreshView):
+    permission_classes = [AllowAny]
+
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'refresh': openapi.Schema(type=openapi.TYPE_STRING, description='Refresh Token')
+            },
+            required=['refresh']
+        ),
+        responses={200: openapi.Response(description='Successful login',
+                                         schema=openapi.Schema(type=openapi.TYPE_OBJECT, properties={
+                                             'access_token': openapi.Schema(type=openapi.TYPE_STRING,
+                                                                            description='access token'),
+                                             'refresh_token': openapi.Schema(type=openapi.TYPE_STRING,
+                                                                             description='refresh token')}))},
+        tags=['Authorization Token Refresh']
+    )
+    def post(self, request, *args, **kwargs):
+        refresh_token = request.data.get('refresh')
+
+        if refresh_token:
+            try:
+                refresh_token = RefreshToken(refresh_token)
+                user = User.objects.filter(id=refresh_token.payload['user_id']).first()
+                refresh_token_new = RefreshToken.for_user(user)
+
+                return Response(
+                    {'result': {'access_token': str(refresh_token_new.access_token),
+                                'refresh_token': str(refresh_token_new)}, 'ok': True},
+                    status=status.HTTP_200_OK)
+            except Exception as e:
+                pass
+                return Response({'error': 'Invalid refresh token', 'ok': False},
+                                status=status.HTTP_401_UNAUTHORIZED)
+
+        return Response({'error': 'Refresh token is required', 'ok': False},
+                        status=status.HTTP_400_BAD_REQUEST)
