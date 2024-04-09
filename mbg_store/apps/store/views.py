@@ -495,19 +495,22 @@ class OrderViewSet(ViewSet):
     )
     def change_status(self, request):
         data = request.data
-        if not data.get('id') or not data.get('id').isdigit():
+        order_id = data.get('id', '')
+        status_code = data.get('status', '')
+
+        if order_id is None or not isinstance(order_id, int):
             return Response(
-                data={'result': '', 'error': 'Order id not found or product id is not digit', 'ok': False},
+                data={'result': '', 'error': 'Order id not found or is not a digit', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        if not data.get('status') or not data.get('status').isdigit():
+        if status_code is None or not isinstance(status_code, int):
             return Response(
-                data={'result': '', 'error': 'Order status not found or product status is not digit', 'ok': False},
+                data={'result': '', 'error': 'Order status not found or is not a digit', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        order = Order.objects.filter(id=data.get('id'), user_id=request.user.id).first()
+        order = Order.objects.filter(id=order_id, user_id=request.user.id).first()
         if order:
             serializer = OrderSerializer(order, data=data, partial=True)
             if serializer.is_valid():
@@ -545,6 +548,7 @@ class OrderViewSet(ViewSet):
         return Response(
             data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
         )
+
     @swagger_auto_schema(
         responses={200: OrderDetailSerializer()},
         tags=['Order']
