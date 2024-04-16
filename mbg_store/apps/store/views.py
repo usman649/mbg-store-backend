@@ -140,7 +140,15 @@ class ProductViewSet(ViewSet):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
         product_name = None
+        latitude = request.query_params.get('latitude', None)
+        longitude = request.query_params.get('longitude', None)
+
         filters = {}
+        if longitude and latitude:
+            nearby_stores_ids = Store.objects.annotate(
+                distance=(F('latitude') - float(latitude)) ** 2 + (
+                        F('longitude') - float(longitude)) ** 2).values_list('id').order_by('distance')[:5]
+            filters['store_id__in'] = nearby_stores_ids
         comments = serializer.validated_data.get('comments')
         if comments:
             filters['product_comments__isnull'] = False
