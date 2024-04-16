@@ -144,6 +144,8 @@ class ProductViewSet(ViewSet):
         longitude = request.query_params.get('longitude', None)
 
         filters = {}
+        longitude = serializer.validated_data.get('longitude', None)
+        latitude = serializer.validated_data.get('latitude', None)
         if longitude and latitude:
             nearby_stores_ids = Store.objects.annotate(
                 distance=(F('latitude') - float(latitude)) ** 2 + (

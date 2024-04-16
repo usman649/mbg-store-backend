@@ -257,6 +257,8 @@ class ProductFilterSerializer(serializers.Serializer):
     pickup = serializers.BooleanField(required=False)
     around_the_clock = serializers.BooleanField(required=False)
     store = serializers.ListSerializer(child=serializers.IntegerField(), required=False)
+    latitude = serializers.CharField(required=False)
+    longitude = serializers.CharField(required=False)
 
 
 class ProductOrderSerializer(serializers.Serializer):
