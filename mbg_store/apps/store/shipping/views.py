@@ -55,12 +55,15 @@ class ShippingAddressViewSet(ViewSet):
     )
     def delete(self, request, pk):
 
-        deleted = ShippingAddress.objects.filter(user_id=request.user.id, id=pk).first()
-        if deleted.main_address:
-            main = ShippingAddress.objects.filter(user_id=request.user.id).exclude(id=deleted.id).first()
+        deleted = ShippingAddress.objects.filter(user_id=request.user.id)
+        if deleted.filter(id=pk).first().main_address and deleted.count() != 1:
+            main = deleted.exclude(id=pk).first()
             main.main_address = True
             main.save(update_fields=['main_address'])
-        if deleted:
+        else:
+            return Response({'result': '', 'error': 'To delete a primary address, you must enter a new address !'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if deleted.first():
             deleted.delete()
             return Response(
                 data={'result': 'Shipping Address deleted', 'ok': True}, status=status.HTTP_202_ACCEPTED
