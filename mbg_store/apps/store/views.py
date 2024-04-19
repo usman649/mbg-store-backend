@@ -435,13 +435,16 @@ class ProductViewSet(ViewSet):
         manual_parameters=[
             openapi.Parameter('page', openapi.IN_QUERY, description="page number", type=openapi.TYPE_INTEGER),
             openapi.Parameter('size', openapi.IN_QUERY, description="page number", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('rating', openapi.IN_QUERY, description="rating filter number",
+                              type=openapi.TYPE_INTEGER),
         ],
         tags=['Product']
     )
     def get_comments(self, request, pk):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
-        comments = get_comments(context={'request': request}, page=page, size=size, product_id=pk)
+        rating = request.query_params.get('rating', None)
+        comments = get_comments(context={'request': request}, page=page, size=size, product_id=pk, rating=rating)
         return Response({'result': comments, 'ok': True}, status=status.HTTP_200_OK)
 
 
