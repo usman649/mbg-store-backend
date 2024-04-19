@@ -20,11 +20,12 @@ from .serializers import (
     CommentSerializer,
     CreatedOrderSerializer,
     CommentCreateSerializer,
-    CategorySerializer
+    CategorySerializer,
+    OrderDetailSerializer,
+    PromoCodeSerializer,
 )
 from .shipping.models import ShippingAddress
 from .utels.check_promocode import price_with_discount_promocode
-from ..authentication.models import User
 
 
 class CategoryViewSet(viewsets.ViewSet):
@@ -73,6 +74,31 @@ class StoreViewSet(ViewSet):
         serializer = StoreSerializer(stores, many=True, context={'request': request})
         return Response({"result": serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'product_id': openapi.Schema(
+                    type=openapi.TYPE_ARRAY,
+                    items=openapi.Schema(type=openapi.TYPE_INTEGER),
+                    description='List of product IDs.'
+                )
+            },
+            required=['product_id'],
+        ),
+        responses={200: StoreSerializer()},
+        tags=['Store']
+    )
+    def get_store_by_product_id(self, request):
+        data = request.data
+        product_id = data['product_id']
+        if product_id is not None:
+            store = Store.objects.filter(product__in=product_id)
+            serializer = StoreSerializer(store, many=True, context={'request': request})
+            return Response({"result": serializer.data, 'ok': True})
+        else:
+            return Response({'result': {}, 'error': 'Invalid data', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
 
 class ProductViewSet(ViewSet):
     @swagger_auto_schema(
@@ -114,19 +140,25 @@ class ProductViewSet(ViewSet):
         serializer.is_valid(raise_exception=True)
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
+        product_name = None
 
         filters = {}
+        longitude = serializer.validated_data.get('longitude', None)
+        latitude = serializer.validated_data.get('latitude', None)
+        distance = serializer.validated_data.get('distance', 2)
+        if longitude and latitude and distance:
+            nearby_stores_ids = Store.find_nearby_stores(latitude, longitude, distance)
+            if nearby_stores_ids is not None:
+                filters['store_id__in'] = nearby_stores_ids
         comments = serializer.validated_data.get('comments')
-        print(comments)
         if comments:
             filters['product_comments__isnull'] = False
         available = serializer.validated_data.get('available')
-        print(available)
         if available:
             filters['available__gt'] = 0
         q = serializer.validated_data.get('q')
         if q:
-            filters['name__icontains'] = q
+            product_name = Q(name_uz__icontains=q) | Q(name_ru__icontains=q)
 
         category = serializer.validated_data.get('category')
         if category:
@@ -143,7 +175,7 @@ class ProductViewSet(ViewSet):
 
         discount = serializer.validated_data.get('discount')
         if discount is not None:
-            filters['discount__gt'] = discount
+            filters['discount__gte'] = discount
         free_shipping = serializer.validated_data.get('free_shipping')
         if free_shipping is not None:
             filters['free_shipping'] = free_shipping
@@ -159,7 +191,7 @@ class ProductViewSet(ViewSet):
         if store is not None:
             filters['store__id__in'] = store
         products = get_product(page=int(page), filters=filters, context={"request": request}, page_size=int(size),
-                               sort=sort)
+                               sort=sort, product_name=product_name)
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
@@ -180,14 +212,17 @@ class ProductViewSet(ViewSet):
         ],
         operation_summary="Filter Products by Name",
         operation_description="This endpoint filters products by their name and brand name.",
-        responses={200: "OK - Successful response"}
+        responses={200: "OK - Successful response"},
+        tags=['Store']
     )
     def filter_products_name(self, request):
         queryset = request.query_params.get('q')
         if queryset:
-            products = Product.objects.filter(name__icontains=queryset).values_list('name', flat=True)
+            products_uz = Product.objects.filter(name_uz__icontains=queryset).values_list('name_uz', flat=True)
+            products_ru = Product.objects.filter(name_ru__icontains=queryset).values_list('name_ru', flat=True)
             stores = Store.objects.filter(brand_name__icontains=queryset).values_list('brand_name', flat=True)
-            products = list(set(products) | set(stores))
+            products = list(products_uz) + list(products_ru) + list(stores)
+
         else:
             products = []
 
@@ -199,45 +234,60 @@ class ProductViewSet(ViewSet):
         tags=['Product']
     )
     def create_comment(self, request):
-        data = request.data
-        files = request.FILES.getlist('images')
+        data = request.data.copy()
+        files = request.FILES.getlist('images')  # Fetching uploaded images if any
         user = request.user
-        if not data.get('product_id'):
-            return Response(
-                data={'result': '', 'error': 'Product id not sent', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
 
+        # Check if product_id is provided
+        if 'product_id' not in data:
+            return Response(
+                data={'result': '', 'error': 'Product id not sent', 'ok': False},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Check if user is authenticated
         if not user.is_authenticated:
             return Response(
-                data={"result": '', 'error': 'Not authenticated', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
+                data={"result": '', 'error': 'Not authenticated', 'ok': False},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
 
-        if int(data.get('rating')) > 5 or int(data.get('rating')) < 0:
+        # Validate rating value
+        rating = int(data.get('rating', 0))  # Default to 0 if rating is not provided
+        if rating > 5 or rating < 0:
             return Response(
                 data={'result': '', 'error': 'The rating cannot be less than zero or greater than five', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        product = Product.objects.filter(id=data['product_id']).first()
+        # Check if the product exists
+        product_id = data.get('product_id')
+        product = Product.objects.filter(id=product_id).first()
         if not product:
             return Response(
                 data={'result': '', 'error': 'This product is not available', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        serializer = CommentSerializer(
-            data={'user': user.id, 'product': product.id, 'comment': data['comment'], 'name': data['name']},
-            context={'request': request})
+        data['user'] = user.id
+        data['product'] = product_id
+        serializer = CommentSerializer(data=data, context={'request': request})
         if serializer.is_valid():
-            commit = serializer.save()
-            if commit.rating != 0:
+            comment_instance = serializer.save()
+
+            if rating != 0:
                 new_rating = round(
-                    (product.rating * product.rating_count + float(data.get('rating'))) / (product.rating_count + 1),
-                    ndigits=1)
+                    (product.rating * product.rating_count + rating) / (product.rating_count + 1),
+                    ndigits=1
+                )
                 product.rating_count += 1
                 product.rating = new_rating
                 product.save(update_fields=['rating_count', 'rating'])
+
             if files:
                 for file in files:
-                    commit_image = CommentImage.objects.create(image=file, comment=commit)
-                    commit_image.save()
+                    comment_image = CommentImage.objects.create(image=file, comment=comment_instance)
+                    comment_image.save()
+
             return Response({"result": serializer.data, "ok": True}, status=status.HTTP_201_CREATED)
         else:
             return Response({"result": '', "error": serializer.errors, 'ok': False},
@@ -274,6 +324,18 @@ class ProductViewSet(ViewSet):
         else:
             return Response({"result": '', 'error': 'Products not featured', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
+
+    @swagger_auto_schema(
+        responses={200: ProductSerializer(many=True)},
+        tags=['Product']
+    )
+    def get_featured_products(self, request):
+        user = request.user
+        if user.is_authenticated:
+            products = Product.objects.filter(featured=user)
+            serializer = ProductSerializer(products, many=True, context={'request': request})
+            return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+        return Response({"result": '', 'error': 'Unauthorized', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
 
     @swagger_auto_schema(
         manual_parameters=[
@@ -326,19 +388,14 @@ class ProductViewSet(ViewSet):
             if not shipping_address:
                 return Response({'result': '', 'error': 'No shipping address found', 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
-            nearby_stores_ids = Store.objects.annotate(
-                distance=(F('latitude') - float(shipping_address.latitude)) ** 2 + (
-                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by(
-                'distance')[:5]
+            nearby_stores_ids = Store.find_nearby_stores(shipping_address.latitude, shipping_address.longitude)
             query = {'store_id__in': nearby_stores_ids}
             nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
                                           page_size=int(size))
             return Response({'result': nearby_products, 'ok': True}, status=status.HTTP_200_OK)
         else:
             if longitude and latitude:
-                nearby_stores_ids = Store.objects.annotate(
-                    distance=(F('latitude') - float(latitude)) ** 2 + (
-                            F('longitude') - float(longitude)) ** 2).values_list('id').order_by('distance')[:5]
+                nearby_stores_ids = Store.find_nearby_stores(latitude, longitude)
                 query = {'store_id__in': nearby_stores_ids}
                 nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
                                               page_size=int(size))
@@ -378,7 +435,8 @@ class CheckPromoCodeView(ViewSet):
                 return Response({'result': '', 'error': promo_code['response'], 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
             else:
-                return Response({'result': 'Active promo code', 'ok': True}, status=status.HTTP_200_OK)
+                return Response({'result': PromoCodeSerializer(promo_code["data"]).data, 'ok': True},
+                                status=status.HTTP_200_OK)
 
 
 class OrderViewSet(ViewSet):
@@ -393,14 +451,14 @@ class OrderViewSet(ViewSet):
     def create(self, request):
         data = request.data
         user = request.user
-        user_id = User.objects.filter(id=user.id).first()
         serializer_data = CreatedOrderSerializer(data=data)
         if not serializer_data.is_valid():
             return Response({'result': '', "error": serializer_data.errors, 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-        serializer_data.validated_data['user'] = user_id.id
+        serializer_data.validated_data['user'] = user.id
         serializer = OrderSerializer(data=serializer_data.validated_data)
         if serializer.is_valid():
+            serializer.validated_data['sale_price'] = 0
             product_lst = []
             order_items = []
             products_to_update = []
@@ -411,7 +469,10 @@ class OrderViewSet(ViewSet):
                 if product:
                     product_lst.append(product)
                     products_to_update.append((product, quantity))
-                    order_items.append(OrderItem(product=product, quantity=quantity))
+                    order_items.append(OrderItem(product=product, quantity=quantity, price=product.price,
+                                                 discount_price=product.discount_price))
+
+                    serializer.validated_data['sale_price'] += (product.price - product.discount_price) * quantity
 
             if len(product_lst) != len(serializer_data.validated_data['products']):
                 return Response(
@@ -433,7 +494,8 @@ class OrderViewSet(ViewSet):
 
             return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
 
-        return Response({'result': '', 'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'result': '', 'error': serializer.errors, 'ok': False},
+                        status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
         request_body=openapi.Schema(
@@ -449,19 +511,22 @@ class OrderViewSet(ViewSet):
     )
     def change_status(self, request):
         data = request.data
-        if not data.get('id') or not data.get('id').isdigit():
+        order_id = data.get('id', '')
+        status_code = data.get('status', '')
+
+        if order_id is None or not isinstance(order_id, int):
             return Response(
-                data={'result': '', 'error': 'Order id not found or product id is not digit', 'ok': False},
+                data={'result': '', 'error': 'Order id not found or is not a digit', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        if not data.get('status') or not data.get('status').isdigit():
+        if status_code is None or not isinstance(status_code, int):
             return Response(
-                data={'result': '', 'error': 'Order status not found or product status is not digit', 'ok': False},
+                data={'result': '', 'error': 'Order status not found or is not a digit', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        order = Order.objects.filter(id=data.get('id')).first()
+        order = Order.objects.filter(id=order_id, user_id=request.user.id).first()
         if order:
             serializer = OrderSerializer(order, data=data, partial=True)
             if serializer.is_valid():
@@ -473,3 +538,42 @@ class OrderViewSet(ViewSet):
         return Response(
             data={'result': '', 'error': 'Order not found', 'ok': False}, status=status.HTTP_404_NOT_FOUND
         )
+
+    @swagger_auto_schema(
+        responses={200: OrderDetailSerializer()},
+        tags=['Order']
+    )
+    def get_order_item(self, request, pk):
+        order = Order.objects.filter(id=pk, user_id=request.user.id).first()
+        if order:
+            serializer = OrderDetailSerializer(order)
+            return Response(
+                data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
+            )
+        return Response(
+            data={'response': 'Order not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST
+        )
+
+    @swagger_auto_schema(
+        responses={200: OrderDetailSerializer()},
+        tags=['Order']
+    )
+    def get_order_list(self, request):
+        orders = Order.objects.filter(user=request.user)
+        serializer = OrderDetailSerializer(orders, many=True)
+        return Response(
+            data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
+        )
+
+    @swagger_auto_schema(
+        responses={200: OrderDetailSerializer()},
+        tags=['Order']
+    )
+    def get_last_order(self, request):
+        orders = Order.objects.filter(user=request.user).order_by('-created_at').first()
+        if orders:
+            serializer = OrderDetailSerializer(orders)
+            return Response({'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+        else:
+            return Response({'response': '', 'error': 'Order not found', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)

@@ -1,15 +1,21 @@
+from math import radians, cos, sin, sqrt, atan2
+
 from apps.authentication.models import User
 from django.db import models
 
 from .shipping.models import ShippingAddress
-
 from .utels.generate_promo_code import generate_promo_code
 
 ORDER_STATUS_CHOICES = (
-    (0, "BOOKED"),
-    (1, "IN_PROGRESS"),
-    (2, "DONE"),
-    (3, "CANCELLED")
+    (0, "Ожидает оплаты"),
+    (1, "Оплачено"),
+    (2, "Принят"),
+    (3, "В обработке"),
+    (4, "В пути"),
+    (5, "Готов к выдаче"),
+    (6, "Доставлен"),
+    (7, "Выдан"),
+    (8, "Отменен"),
 )
 
 ORDER_TYPE_CHOICES = (
@@ -29,7 +35,7 @@ class Store(models.Model):
     store_location_name = models.CharField(max_length=100, null=True, blank=True)
     latitude = models.FloatField(null=True, blank=True)
     longitude = models.FloatField(null=True, blank=True)
-
+    working_time = models.CharField(max_length=250, null=True, blank=True)
     rating = models.FloatField(default=5)
     rating_count = models.IntegerField(default=1)
     view_count = models.IntegerField(default=0)
@@ -43,6 +49,37 @@ class Store(models.Model):
     class Meta:
         verbose_name = "Store"
         verbose_name_plural = "Stores"
+
+    @staticmethod
+    def haversine(lat1, lon1, lat2, lon2):
+        R = 6371.0  # Yer radiusi (kilometrlar)
+        dlat = radians(lat2 - lat1)
+        dlon = radians(lon2 - lon1)
+        a = sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlon / 2) ** 2
+        c = 2 * atan2(sqrt(a), sqrt(1 - a))
+        distance = R * c
+        return distance
+
+    @staticmethod
+    def find_nearby_stores(latitude, longitude, radius_km=2):
+        if latitude is not None and longitude is not None:
+            latitude = float(latitude)
+            longitude = float(longitude)
+            nearby_stores = []
+            for store in Store.objects.all():
+                distance = Store.haversine(latitude, longitude, store.latitude, store.longitude)
+                if distance <= radius_km:
+                    store.distance = distance
+                    nearby_stores.append(store)
+
+            # Masofaga qarab saralash
+            nearby_stores.sort(key=lambda x: x.distance)
+
+            # eng yaqin 5 do'konni olish
+            nearby_stores = nearby_stores[:5]
+            return nearby_stores
+        else:
+            return None
 
 
 class Category(models.Model):
@@ -63,9 +100,29 @@ class Category(models.Model):
         verbose_name_plural = "Categories"
 
 
+class BasicProduct(models.Model):
+    category = models.ForeignKey(Category, on_delete=models.CASCADE)
+    name = models.CharField(max_length=150)
+    description = models.CharField(max_length=200)
+    amount_type = models.CharField(max_length=100)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    is_verified = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = "BasicProduct"
+        verbose_name_plural = "BasicProducts"
+
+
 class Product(models.Model):
     store = models.ForeignKey(Store, on_delete=models.CASCADE)
     category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="products_categories")
+    product = models.ForeignKey(BasicProduct, on_delete=models.CASCADE, related_name="basic_products", null=True,
+                                blank=True)
     name = models.CharField(max_length=150)
     price = models.FloatField(default=0)
     amount_type = models.CharField(max_length=100)
@@ -109,7 +166,7 @@ class Product(models.Model):
 
 
 class ProductImage(models.Model):
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="product_images")
+    product = models.ForeignKey(BasicProduct, on_delete=models.CASCADE, related_name="product_images")
     image = models.ImageField(upload_to='products')
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -137,6 +194,9 @@ class ProductComment(models.Model):
     def __str__(self):
         return f"{self.id}"
 
+    class Meta:
+        ordering = ["-created_at"]
+
 
 class CommentImage(models.Model):
     comment = models.ForeignKey(ProductComment, on_delete=models.CASCADE, related_name="comment_images")
@@ -151,10 +211,16 @@ class CommentImage(models.Model):
 
 class Order(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
+    full_name = models.CharField(max_length=100, blank=True)
+    phone_number = models.CharField(max_length=14, blank=True)
 
     type = models.CharField(max_length=10, choices=ORDER_TYPE_CHOICES, default='D')
     delivery_address = models.ForeignKey(ShippingAddress, on_delete=models.CASCADE, blank=True, null=True)
     total_price = models.FloatField(default=0)
+
+    sale_price = models.FloatField(default=0)
+    sale_price_promo_code = models.FloatField(default=0)
+    delivery_price = models.FloatField(default=0)
 
     promo_code = models.ForeignKey('PromoCode', on_delete=models.PROTECT, blank=True, null=True)
     status = models.IntegerField(default=0, choices=ORDER_STATUS_CHOICES)
@@ -173,7 +239,7 @@ class Order(models.Model):
         from .utels.check_promocode import price_with_discount_promocode
         order_items = OrderItem.objects.filter(order=self)
 
-        total_sum = sum(item.quantity * item.product.price_with_discount for item in order_items)
+        total_sum = sum(item.quantity * item.product.discount_price for item in order_items)
         if promocode:
             total_price = price_with_discount_promocode(promocode, total_sum)
             if total_price.get('ok'):
@@ -183,7 +249,7 @@ class Order(models.Model):
                 self.total_price = total_sum
         else:
             self.total_price = total_sum
-
+        self.sale_price_promo_code = total_sum - self.total_price
         self.save()
 
         return self.total_price
@@ -192,6 +258,8 @@ class Order(models.Model):
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    price = models.FloatField(default=0)
+    discount_price = models.FloatField(default=0)
     quantity = models.IntegerField(default=0)
 
     created_at = models.DateTimeField(auto_now_add=True)

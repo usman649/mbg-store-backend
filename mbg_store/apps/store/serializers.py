@@ -1,8 +1,9 @@
 from django.db.models import Count
 from rest_framework import serializers
-
+from ..authentication.models import User
 from .models import (
     Store,
+    BasicProduct,
     Product,
     ProductImage,
     Order,
@@ -14,6 +15,8 @@ from .models import (
     Category)
 from .repository.get_comparison_products import get_comparison_products
 from .repository.get_filter_by_order import get_filter_by_order
+from .shipping.models import ShippingAddress
+from .shipping.serializers import ShippingSerializer
 
 
 # -----------------------------------------------Default serializers----------------------------------------------------
@@ -61,7 +64,7 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductComment
-        fields = ('id', 'user', 'name', 'product', 'rating', 'comment', 'images')
+        fields = ('id', 'user', 'name', 'product', 'rating', 'comment', 'images', 'created_at')
 
     def get_images(self, obj):
         queryset = obj.comment_images.all()
@@ -72,8 +75,35 @@ class CommentSerializer(serializers.ModelSerializer):
 class StoreSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
-        fields = ['id', 'legal_name', 'brand_name', 'description', 'logo', 'customers_count', 'rating', 'rating_count',
-                  'view_count']
+        fields = ['id', 'legal_name', 'brand_name', 'description', 'logo', 'latitude', 'longitude',
+                  'store_location_name', 'customers_count', 'rating', 'rating_count', 'view_count']
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        request = self.context.get('request')
+
+        if request and instance.logo:
+            representation['logo'] = request.build_absolute_uri(instance.logo.url)
+        else:
+            representation['logo'] = None
+
+        return representation
+
+
+class GetStoreSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Store
+        fields = ['id', 'brand_name', 'logo', 'latitude', 'longitude', 'store_location_name', 'working_time']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        language = 'ru'
+        if request:
+            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
+            if accept_language and not len(accept_language) > 2:
+                language = accept_language
+        self.fields['working_time'] = serializers.CharField(source=f'working_time_{language}')
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
@@ -109,9 +139,9 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'name', 'price', 'discount_price', 'discount', 'description',
-                  'available', 'number_of_sales',
-                  'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
+        fields = ['id', 'name', 'amount_type', 'price', 'discount_price', 'discount', 'description',
+                  'available', 'number_of_sales', 'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup',
+                  'store', 'images']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -123,38 +153,27 @@ class ProductSerializer(serializers.ModelSerializer):
                 language = accept_language
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
         self.fields['description'] = serializers.CharField(source=f'description_{language}')
+        self.fields['amount_type'] = serializers.CharField(source=f'amount_type_{language}')
 
     def get_images(self, obj):
-        queryset = obj.product_images.all()
+        queryset = ProductImage.objects.filter(product_id=obj.product_id)
         serializer = ProductImageSerializer(queryset, many=True, context=self.context)
         return serializer.data
 
-
-class ProductDetailSerializer(serializers.ModelSerializer):
-    images = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Product
-        fields = ['id', 'name', 'price', 'discount_price', 'discount', 'price_with_discount', 'description',
-                  'available', 'number_of_sales',
-                  'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup', 'store', 'images', ]
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def to_representation(self, instance):
         request = self.context.get('request')
-        language = 'ru'
-        if request:
-            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-            if accept_language and not len(accept_language) > 2:
-                language = accept_language
-        self.fields['name'] = serializers.CharField(source=f'name_{language}')
-        self.fields['description'] = serializers.CharField(source=f'description_{language}')
+        data = super().to_representation(instance)
+        store = GetStoreSerializer(Store.objects.filter(id=instance.store_id).first()).data
+        data['store'] = store
+        if (request and hasattr(request, 'user') and
+                User.objects.filter(id=request.user.id, featured_products__product_id=instance.id).exists()):
+            data['featured_product'] = True
+        else:
+            data['featured_product'] = False
+        return data
 
 
-    def get_images(self, obj):
-        queryset = obj.product_images.all()
-        serializer = ProductImageSerializer(queryset, many=True, context=self.context)
-        return serializer.data
+class ProductDetailSerializer(ProductSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
@@ -162,13 +181,15 @@ class ProductDetailSerializer(serializers.ModelSerializer):
                                                         many=True, context=self.context).data
         data['related_products'] = ProductSerializer(get_filter_by_order(instance.id), many=True,
                                                      context=self.context).data
+        data['comments'] = CommentSerializer(ProductComment.objects.filter(product_id=instance.id), many=True,
+                                             context=self.context).data
         return data
 
 
 class PromoCodeSerializer(serializers.ModelSerializer):
     class Meta:
         model = PromoCode
-        fields = ('promocode',)
+        fields = ('promocode', 'discount')
 
 
 class OrderSerializer(serializers.ModelSerializer):
@@ -176,13 +197,50 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ('id', 'user', 'type', 'delivery_address', 'total_price', 'status', 'promo_code')
+        fields = ('id', 'user', 'full_name', 'phone_number', 'type', 'delivery_address',
+                  'total_price', 'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code')
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
-        fields = ('id', 'order', 'product', 'quantity')
+        fields = ('id', 'order', 'product', 'quantity', 'price', 'discount_price')
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['product'] = ProductSerializer(Product.objects.filter(id=instance.product.id).first()).data
+        return data
+
+
+class OrderDetailSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Order
+        fields = (
+            'id', 'user', 'full_name', 'phone_number', 'type', 'total_price', 'status', 'sale_price',
+            'sale_price_promo_code', 'delivery_price', 'created_at', 'delivery_address', 'promo_code')
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+
+        if instance.id:
+            representation['order_items'] = OrderItemSerializer(
+                OrderItem.objects.filter(order_id=instance.id).all(), many=True).data
+        else:
+            representation['order_items'] = []
+
+        if instance.promo_code:
+            representation['promo_code'] = PromoCodeSerializer(
+                PromoCode.objects.filter(id=instance.promo_code.id).first()).data
+        else:
+            representation['promo_code'] = None
+
+        if instance.delivery_address:
+            representation['delivery_address'] = ShippingSerializer(
+                ShippingAddress.objects.filter(id=instance.delivery_address.id).first()).data
+        else:
+            representation['delivery_address'] = None
+
+        return representation
 
 
 # ---------------------------------------- Custom serializers-----------------------------------------------------------
@@ -199,6 +257,9 @@ class ProductFilterSerializer(serializers.Serializer):
     pickup = serializers.BooleanField(required=False)
     around_the_clock = serializers.BooleanField(required=False)
     store = serializers.ListSerializer(child=serializers.IntegerField(), required=False)
+    latitude = serializers.FloatField(required=False)
+    longitude = serializers.FloatField(required=False)
+    distance = serializers.IntegerField(required=False)
 
 
 class ProductOrderSerializer(serializers.Serializer):
@@ -215,10 +276,14 @@ class CommentCreateSerializer(serializers.Serializer):
     rating = serializers.IntegerField(required=False)
     comment = serializers.CharField(max_length=300, required=False)
     images = serializers.ListField(child=serializers.FileField(required=False), required=False)
+    name = serializers.CharField(max_length=100, required=False)
 
 
 class CreatedOrderSerializer(serializers.Serializer):
     type = serializers.ChoiceField(choices=ORDER_TYPE_CHOICES)
     products = ProductOrderSerializer(many=True)
+    full_name = serializers.CharField(max_length=100)
+    phone_number = serializers.CharField(max_length=14)
+    delivery_price = serializers.FloatField(required=False, allow_null=True)
     promocode = serializers.CharField(required=False, allow_blank=True)
     delivery_address = serializers.IntegerField(required=False)

@@ -14,13 +14,13 @@ class VerificationTest(APITestCase):
         self.phone_number = "+998901234567"
         self.user = User.objects.create(phone_number=self.phone_number, password=make_password('string'))
         self.otp = OTP.objects.create(user=self.user)
-        self.otp.expires_at = self.otp.created_at + timedelta(minutes=3)
+        self.otp.expires_at = self.otp.created_at + timedelta(minutes=1)
         self.otp.save()
 
     def test_resend_otp(self):
         url = reverse('resend')
         otp = OTP.objects.get(user=self.user)
-        otp.expires_at -= timedelta(minutes=3)
+        otp.expires_at -= timedelta(minutes=1)
         otp.save(update_fields=['expires_at'])
         response = self.client.post(url, data={'otp_key': otp.otp_key}, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
