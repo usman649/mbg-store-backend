@@ -140,17 +140,15 @@ class ProductViewSet(ViewSet):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
         product_name = None
-        latitude = request.query_params.get('latitude', None)
-        longitude = request.query_params.get('longitude', None)
 
         filters = {}
         longitude = serializer.validated_data.get('longitude', None)
         latitude = serializer.validated_data.get('latitude', None)
-        if longitude and latitude:
-            nearby_stores_ids = Store.objects.annotate(
-                distance=(F('latitude') - float(latitude)) ** 2 + (
-                        F('longitude') - float(longitude)) ** 2).values_list('id').order_by('distance')[:5]
-            filters['store_id__in'] = nearby_stores_ids
+        distance = serializer.validated_data.get('distance', 2)
+        if longitude and latitude and distance:
+            nearby_stores_ids = Store.find_nearby_stores(latitude, longitude, distance)
+            if nearby_stores_ids is not None:
+                filters['store_id__in'] = nearby_stores_ids
         comments = serializer.validated_data.get('comments')
         if comments:
             filters['product_comments__isnull'] = False
@@ -389,19 +387,14 @@ class ProductViewSet(ViewSet):
             if not shipping_address:
                 return Response({'result': '', 'error': 'No shipping address found', 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
-            nearby_stores_ids = Store.objects.annotate(
-                distance=(F('latitude') - float(shipping_address.latitude)) ** 2 + (
-                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by(
-                'distance')[:5]
+            nearby_stores_ids = Store.find_nearby_stores(shipping_address.latitude, shipping_address.longitude)
             query = {'store_id__in': nearby_stores_ids}
             nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
                                           page_size=int(size))
             return Response({'result': nearby_products, 'ok': True}, status=status.HTTP_200_OK)
         else:
             if longitude and latitude:
-                nearby_stores_ids = Store.objects.annotate(
-                    distance=(F('latitude') - float(latitude)) ** 2 + (
-                            F('longitude') - float(longitude)) ** 2).values_list('id').order_by('distance')[:5]
+                nearby_stores_ids = Store.find_nearby_stores(latitude, longitude)
                 query = {'store_id__in': nearby_stores_ids}
                 nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
                                               page_size=int(size))

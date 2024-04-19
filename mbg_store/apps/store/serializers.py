@@ -259,6 +259,7 @@ class ProductFilterSerializer(serializers.Serializer):
     store = serializers.ListSerializer(child=serializers.IntegerField(), required=False)
     latitude = serializers.FloatField(required=False)
     longitude = serializers.FloatField(required=False)
+    distance = serializers.IntegerField(required=False)
 
 
 class ProductOrderSerializer(serializers.Serializer):

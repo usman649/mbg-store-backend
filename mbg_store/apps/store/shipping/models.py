@@ -9,8 +9,8 @@ class ShippingAddress(models.Model):
     entrance = models.IntegerField(blank=True, null=True)
     floor = models.IntegerField(blank=True, null=True)
     apartment = models.IntegerField(blank=True, null=True)
-    latitude = models.CharField(max_length=40)
-    longitude = models.CharField(max_length=40)
+    latitude = models.FloatField()
+    longitude = models.FloatField()
     main_address = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
