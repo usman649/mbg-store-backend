@@ -54,6 +54,8 @@ router = routers.DefaultRouter()
 
 urlpatterns = [
     path('store/', StoreViewSet.as_view({'get': 'list'}), name='store-list'),
+    path('store/all/', StoreViewSet.as_view({'get': 'get_all_store'})),
+    path('store/<int:pk>/', StoreViewSet.as_view({'get': 'retrieve'})),
     path('store/location/', StoreViewSet.as_view({'post': 'get_store_by_product_id'})),
     path('category/', CategoryViewSet.as_view({'get': 'get_all_categories'})),
     path('store/products/', ProductViewSet.as_view({'get': 'list'}), name='product-list'),

@@ -43,6 +43,11 @@ class Store(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    def save(self, *args, **kwargs):
+        self.legal_name = self.legal_name.upper() if self.legal_name else None
+        self.brand_name = self.brand_name.upper() if self.brand_name else None
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.legal_name
 

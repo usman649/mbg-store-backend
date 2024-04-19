@@ -22,7 +22,7 @@ from .serializers import (
     CommentCreateSerializer,
     CategorySerializer,
     OrderDetailSerializer,
-    PromoCodeSerializer,
+    PromoCodeSerializer, StoreRetrieveSerializer,
 )
 from .shipping.models import ShippingAddress
 from .utels.check_promocode import price_with_discount_promocode
@@ -97,7 +97,30 @@ class StoreViewSet(ViewSet):
             serializer = StoreSerializer(store, many=True, context={'request': request})
             return Response({"result": serializer.data, 'ok': True})
         else:
-            return Response({'result': {}, 'error': 'Invalid data', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'result': {}, 'error': 'Invalid data', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+    @swagger_auto_schema(
+        responses={200: 'result'},
+        tags=['Store']
+    )
+    def get_all_store(self, request):
+        store_data = {}
+        for store in Store.objects.all().values('id', 'brand_name').order_by('brand_name'):
+            first_letter = store['brand_name'][0].upper()
+            if first_letter not in store_data:
+                store_data[first_letter] = []
+            store_data[first_letter].append(store)
+        return Response({"result": store_data, 'ok': True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        responses={200: StoreRetrieveSerializer()},
+        tags=['Store']
+    )
+    def retrieve(self, request, pk):
+        store = Store.objects.filter(pk=pk).first()
+        serializer = StoreRetrieveSerializer(store, context={'request': request})
+        return Response({"result": serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
 
 class ProductViewSet(ViewSet):
