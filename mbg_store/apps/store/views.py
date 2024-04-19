@@ -9,6 +9,7 @@ from rest_framework.viewsets import ViewSet
 from .models import Store, Product, OrderItem, Order, CommentImage, Category
 from .repository.get_popular_products import get_popular_products
 from .repository.get_product import get_product
+from .repository.get_comments import get_comments
 from .repository.get_product_by_discount import get_product_by_discount
 from .serializers import (
     StoreSerializer,
@@ -399,6 +400,18 @@ class ProductViewSet(ViewSet):
                 nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
                                               page_size=int(size))
                 return Response({'result': nearby_products, 'ok': True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description="page number", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('size', openapi.IN_QUERY, description="page number", type=openapi.TYPE_INTEGER),
+        ],
+    )
+    def get_comments(self, request, pk):
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 10)
+        comments = get_comments(context={'request': request}, page=page, size=size, product_id=pk)
+        return Response(comments)
 
 
 class CheckPromoCodeView(ViewSet):
