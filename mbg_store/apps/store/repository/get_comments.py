@@ -8,7 +8,7 @@ from ..serializers import CommentSerializer
 def get_comments(context, product_id, page, size, rating):
     comments = ProductComment.objects.filter(product_id=product_id).order_by('-created_at')
     if rating is not None:
-        comments_1 = comments.filter(product_id=product_id, rating__exact=rating).order_by('-created_at')
+        comments_1 = comments.filter(rating__exact=rating).order_by('-created_at')
         paginator = Paginator(comments_1, size)
     else:
         paginator = Paginator(comments, size)
