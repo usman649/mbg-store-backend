@@ -188,10 +188,10 @@ class ProductViewSet(ViewSet):
         distance = serializer.validated_data.get('distance', 2)
         if longitude and latitude and distance:
             nearby_stores_ids = Store.find_nearby_stores(latitude, longitude, distance)
-            if nearby_stores_ids is not None:
-                filters['store_id__in'] = nearby_stores_ids
-            else:
-                return Response({'result': {'content': []}, 'ok': True}, status=status.HTTP_200_OK)
+            # TODO:
+            # if nearby_stores_ids is None:
+            #     return Response({'result': {'content': []}, 'ok': True}, status=status.HTTP_200_OK)
+            filters['store_id__in'] = nearby_stores_ids
         products = get_product(page=int(page), filters=filters, context={"request": request}, page_size=int(size),
                                sort=sort, product_name=product_name)
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)

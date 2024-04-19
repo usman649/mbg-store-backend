@@ -78,8 +78,6 @@ class Store(models.Model):
             # eng yaqin 5 do'konni olish
             nearby_stores = nearby_stores[:5]
             return nearby_stores
-        else:
-            return None
 
 
 class Category(models.Model):
