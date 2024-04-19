@@ -436,6 +436,7 @@ class ProductViewSet(ViewSet):
             openapi.Parameter('page', openapi.IN_QUERY, description="page number", type=openapi.TYPE_INTEGER),
             openapi.Parameter('size', openapi.IN_QUERY, description="page number", type=openapi.TYPE_INTEGER),
         ],
+        tags=['Product']
     )
     def get_comments(self, request, pk):
         page = request.query_params.get('page', 1)

@@ -28,7 +28,7 @@ def get_comments(context, product_id, page=1, size=10):
             '2': comments.filter(rating__exact=2.0).count(),
             '3': comments.filter(rating__exact=3.0).count(),
             '4': comments.filter(rating__exact=4.0).count(),
-            '5': comments.filter(rating__exact=5.0).count()
+            '5': comments.filter(rating__exact=5.0).count() + 1
         }, 'ok': True
     }
     return response
