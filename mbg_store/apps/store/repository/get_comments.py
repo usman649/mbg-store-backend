@@ -1,9 +1,7 @@
 from django.core.paginator import Paginator
 from django.db.models import Count
-from rest_framework import status
-from rest_framework.response import Response
 
-from ..models import ProductComment, Product
+from ..models import ProductComment
 from ..serializers import CommentSerializer
 
 
@@ -29,6 +27,6 @@ def get_comments(context, product_id, page=1, size=10):
             '3': comments.filter(rating__exact=3.0).count(),
             '4': comments.filter(rating__exact=4.0).count(),
             '5': comments.filter(rating__exact=5.0).count() + 1
-        }, 'ok': True
+        }
     }
     return response

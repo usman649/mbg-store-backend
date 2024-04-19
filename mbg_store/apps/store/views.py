@@ -442,7 +442,7 @@ class ProductViewSet(ViewSet):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
         comments = get_comments(context={'request': request}, page=page, size=size, product_id=pk)
-        return Response(comments)
+        return Response({'result': comments, 'ok': True}, status=status.HTTP_200_OK)
 
 
 class CheckPromoCodeView(ViewSet):
