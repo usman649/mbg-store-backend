@@ -1,9 +1,8 @@
 from django.db.models import Count
 from rest_framework import serializers
-from ..authentication.models import User
+
 from .models import (
     Store,
-    BasicProduct,
     Product,
     ProductImage,
     Order,
@@ -17,6 +16,7 @@ from .repository.get_comparison_products import get_comparison_products
 from .repository.get_filter_by_order import get_filter_by_order
 from .shipping.models import ShippingAddress
 from .shipping.serializers import ShippingSerializer
+from ..authentication.models import User
 
 
 # -----------------------------------------------Default serializers----------------------------------------------------
