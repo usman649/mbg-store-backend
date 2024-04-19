@@ -143,13 +143,6 @@ class ProductViewSet(ViewSet):
         product_name = None
 
         filters = {}
-        longitude = serializer.validated_data.get('longitude', None)
-        latitude = serializer.validated_data.get('latitude', None)
-        distance = serializer.validated_data.get('distance', 2)
-        if longitude and latitude and distance:
-            nearby_stores_ids = Store.find_nearby_stores(latitude, longitude, distance)
-            if nearby_stores_ids is not None:
-                filters['store_id__in'] = nearby_stores_ids
         comments = serializer.validated_data.get('comments')
         if comments:
             filters['product_comments__isnull'] = False
@@ -190,6 +183,15 @@ class ProductViewSet(ViewSet):
         store = serializer.validated_data.get('store')
         if store is not None:
             filters['store__id__in'] = store
+        longitude = serializer.validated_data.get('longitude', None)
+        latitude = serializer.validated_data.get('latitude', None)
+        distance = serializer.validated_data.get('distance', 2)
+        if longitude and latitude and distance:
+            nearby_stores_ids = Store.find_nearby_stores(latitude, longitude, distance)
+            if nearby_stores_ids is not None:
+                filters['store_id__in'] = nearby_stores_ids
+            else:
+                return Response({'result': {'content': []}, 'ok': True}, status=status.HTTP_200_OK)
         products = get_product(page=int(page), filters=filters, context={"request": request}, page_size=int(size),
                                sort=sort, product_name=product_name)
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
