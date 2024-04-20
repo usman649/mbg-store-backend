@@ -1,9 +1,9 @@
-from .models import FAQ, AboutUs, Banner
+from .models import FAQ, AboutUs, Banner, Partner
 from rest_framework import status
 from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
-from .serializers import FAQSerializer, AboutUsSerializer, BannerSerializer
+from .serializers import FAQSerializer, AboutUsSerializer, BannerSerializer, PartnerSerializer
 
 
 class BaseViewSet(ViewSet):
@@ -39,4 +39,12 @@ class BaseViewSet(ViewSet):
         return Response(
             {'result': BannerSerializer(banners, many=True, context={'request': request}).data, 'ok': True}
 
+        )
+
+    @swagger_auto_schema(responses={200: PartnerSerializer()}, tags=['Base'])
+    def list_partner(self, request):
+        partners = Partner.objects.filter(is_published=True)
+
+        return Response(
+            {'result': PartnerSerializer(partners, many=True, context={'request': request}).data, 'ok': True}
         )

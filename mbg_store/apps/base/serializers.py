@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import FAQ, AboutUs, Banner
+from .models import FAQ, AboutUs, Banner, Partner
 
 
 class FAQSerializer(serializers.ModelSerializer):
@@ -51,3 +51,10 @@ class BannerSerializer(serializers.ModelSerializer):
             if accept_language and not len(accept_language) > 2:
                 language = accept_language
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
+
+
+class PartnerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Partner
+        fields = ['partner_name', 'logo']
+

@@ -73,3 +73,13 @@ class Banner(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Partner(models.Model):
+    partner_name = models.CharField(max_length=150)
+    logo = models.FileField(upload_to='partner-logo/')
+    is_published = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
