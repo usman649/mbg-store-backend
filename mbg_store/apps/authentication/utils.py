@@ -49,6 +49,16 @@ def _validate_request_data(data):
     return key, user
 
 
+def _check_max_reset_limit(resent_otps):
+    if (len(resent_otps) >= 3 and resent_otps.order_by('-created_at').first().created_at > timezone.now() - timedelta(
+            minutes=1)):
+        return {'result': '',
+                'error': f'Maximum resend limit exceeded for the last '
+                         f'{resent_otps.order_by("-created_at").first().created_at + timedelta(minutes=1)} '
+                         f'hours', 'ok': False}
+    return None
+
+
 def _check_max_resend_limit(resent_otps, reset_password):
     if (len(resent_otps) >= 3 and resent_otps.order_by('-created_at').first().created_at > timezone.now() - timedelta(
             minutes=1) or

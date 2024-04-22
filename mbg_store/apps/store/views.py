@@ -447,6 +447,33 @@ class ProductViewSet(ViewSet):
         comments = get_comments(context={'request': request}, page=page, size=size, product_id=pk, rating=rating)
         return Response({'result': comments, 'ok': True}, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['product_ids'],
+            properties={
+                'product_ids': openapi.Schema(
+                    type=openapi.TYPE_ARRAY,
+                    items=openapi.Schema(
+                        type=openapi.TYPE_INTEGER
+                    ),
+                    description='Products ids'
+                )
+            }
+        ),
+        responses={200: ProductSerializer(many=True)},
+        tags=['Product']
+    )
+    def check_products_availability(self, request):
+        data = request.data
+        if data['products']:
+            products = Product.objects.filter(id__in=data['products'], is_available=True)
+            serializer = ProductSerializer(products, many=True)
+            return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+        else:
+            return Response({'result': '', 'error': 'No products found', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+
 
 class CheckPromoCodeView(ViewSet):
     @swagger_auto_schema(
