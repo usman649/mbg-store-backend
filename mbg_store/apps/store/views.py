@@ -450,9 +450,9 @@ class ProductViewSet(ViewSet):
     @swagger_auto_schema(
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['product_ids'],
+            required=['products'],
             properties={
-                'product_ids': openapi.Schema(
+                'products': openapi.Schema(
                     type=openapi.TYPE_ARRAY,
                     items=openapi.Schema(
                         type=openapi.TYPE_INTEGER
