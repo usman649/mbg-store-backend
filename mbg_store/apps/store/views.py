@@ -565,6 +565,12 @@ class OrderViewSet(ViewSet):
             serializer = OrderSerializer(order, data=data, partial=True)
             if serializer.is_valid():
                 serializer.save()
+                if status_code == 8:
+                    order_items = OrderItem.objects.filter(order_id=order_id)
+                    if order_items:
+                        for item in order_items:
+                            item.product.available += item.quantity
+                            item.product.save(update_fields=['available'])
                 return Response(data={'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
             return Response(
                 data={'result': '', 'error': serializer.errors, 'ok': False}
@@ -593,7 +599,7 @@ class OrderViewSet(ViewSet):
         tags=['Order']
     )
     def get_order_list(self, request):
-        orders = Order.objects.filter(user=request.user)
+        orders = Order.objects.filter(user=request.user).order_by('-updated_at', 'status')
         serializer = OrderDetailSerializer(orders, many=True)
         return Response(
             data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK

@@ -1,6 +1,12 @@
 from django.db import models
 from ..authentication.models import User
 
+TYPE_SUPPORT = (
+    (0, "Closed"),
+    (1, "Accepted"),
+    (2, "Into processing"),
+)
+
 
 class Room(models.Model):
     name = models.CharField(max_length=100, default='Room')
@@ -49,7 +55,7 @@ class Support(models.Model):
     topic = models.CharField(max_length=100)
     description = models.CharField(max_length=200)
 
-    is_closed = models.BooleanField(default=False)
+    type = models.IntegerField(default=1, choices=TYPE_SUPPORT)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

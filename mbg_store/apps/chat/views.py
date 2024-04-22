@@ -103,6 +103,6 @@ class SupportViewSet(ViewSet):
         tags=['Chat']
     )
     def list(self, request):
-        support = Support.objects.filter(user_id=request.user.id)
+        support = Support.objects.filter(user_id=request.user.id).order_by('-created_at', 'type')
         return Response({'result': SupportSerializer(support, many=True).data,
                          'ok': True}, status=status.HTTP_200_OK)

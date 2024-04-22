@@ -21,5 +21,5 @@ class SupportFileAdmin(admin.TabularInline):
 
 @admin.register(Support)
 class SupportAdmin(admin.ModelAdmin):
-    list_display = ('id', 'email', 'is_closed')
+    list_display = ('id', 'email', 'type')
     inlines = [SupportFileAdmin]
