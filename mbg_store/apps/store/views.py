@@ -447,6 +447,44 @@ class ProductViewSet(ViewSet):
         comments = get_comments(context={'request': request}, page=page, size=size, product_id=pk, rating=rating)
         return Response({'result': comments, 'ok': True}, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('location_id', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('latitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('longitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING)
+        ],
+        responses={200: StoreSerializer(many=True)},
+        tags=['Product']
+    )
+    def get_stores_nearby(self, request):
+        size = request.query_params.get('size', 5)
+        location_id = request.query_params.get('location_id', None)
+        latitude = request.query_params.get('latitude', None)
+        longitude = request.query_params.get('longitude', None)
+
+        if location_id:
+            shipping_address = ShippingAddress.objects.filter(id=location_id).first()
+            if not shipping_address:
+                return Response({'result': '', 'error': 'No shipping address found', 'ok': False},
+                                status=status.HTTP_400_BAD_REQUEST)
+            nearby_stores_ids = Store.objects.annotate(
+                distance=(F('latitude') - float(shipping_address.latitude)) ** 2 + (
+                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by(
+                'distance')[:size]
+            nearby_stores = Store.objects.filter(id__in=nearby_stores_ids)
+            return Response({'result': StoreSerializer(nearby_stores, many=True).data, 'ok': True},
+                            status=status.HTTP_200_OK)
+        else:
+            if longitude and latitude:
+                nearby_stores_ids = Store.objects.annotate(
+                    distance=(F('latitude') - float(latitude)) ** 2 + (
+                            F('longitude') - float(longitude)) ** 2).values_list('id').order_by('distance')[:size]
+                nearby_stores = Store.objects.filter(pk__in=nearby_stores_ids)
+
+                return Response({'result': StoreSerializer(nearby_stores, many=True).data, 'ok': True},
+                                status=status.HTTP_200_OK)
+
 
 class CheckPromoCodeView(ViewSet):
     @swagger_auto_schema(
