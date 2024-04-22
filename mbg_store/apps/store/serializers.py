@@ -1,6 +1,6 @@
 from django.db.models import Count
 from rest_framework import serializers
-
+from django.conf import settings
 from .models import (
     Store,
     Product,
@@ -35,7 +35,10 @@ class CategorySerializer(serializers.ModelSerializer):
         if request:
             accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
             if accept_language and not len(accept_language) > 2:
-                language = accept_language
+                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
+                    language = 'ru'
+                else:
+                    language = accept_language
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
 
     def get_count_product(self, instance):
@@ -85,7 +88,10 @@ class StoreSerializer(serializers.ModelSerializer):
         if request:
             accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
             if accept_language and not len(accept_language) > 2:
-                language = accept_language
+                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
+                    language = 'ru'
+                else:
+                    language = accept_language
         self.fields['working_time'] = serializers.CharField(source=f'working_time_{language}')
 
     def to_representation(self, instance):
@@ -112,7 +118,10 @@ class GetStoreSerializer(serializers.ModelSerializer):
         if request:
             accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
             if accept_language and not len(accept_language) > 2:
-                language = accept_language
+                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
+                    language = 'ru'
+                else:
+                    language = accept_language
         self.fields['working_time'] = serializers.CharField(source=f'working_time_{language}')
 
     def to_representation(self, instance):
@@ -166,7 +175,10 @@ class ProductSerializer(serializers.ModelSerializer):
         if request:
             accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
             if accept_language and not len(accept_language) > 2:
-                language = accept_language
+                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
+                    language = 'ru'
+                else:
+                    language = accept_language
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
         self.fields['description'] = serializers.CharField(source=f'description_{language}')
         self.fields['amount_type'] = serializers.CharField(source=f'amount_type_{language}')

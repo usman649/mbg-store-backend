@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import FAQ, AboutUs, Banner, Partner
-
+from django.conf import settings
 
 class FAQSerializer(serializers.ModelSerializer):
     class Meta:
@@ -14,7 +14,10 @@ class FAQSerializer(serializers.ModelSerializer):
         if request:
             accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
             if accept_language and not len(accept_language) > 2:
-                language = accept_language
+                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
+                    language = 'ru'
+                else:
+                    language = accept_language
         self.fields['question'] = serializers.CharField(source=f'question_{language}')
         self.fields['answer'] = serializers.CharField(source=f'answer_{language}')
 
@@ -33,7 +36,10 @@ class AboutUsSerializer(serializers.ModelSerializer):
         if request:
             accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
             if accept_language and not len(accept_language) > 2:
-                language = accept_language
+                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
+                    language = 'ru'
+                else:
+                    language = accept_language
         self.fields['address'] = serializers.CharField(source=f'address_{language}')
 
 
@@ -49,7 +55,10 @@ class BannerSerializer(serializers.ModelSerializer):
         if request:
             accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
             if accept_language and not len(accept_language) > 2:
-                language = accept_language
+                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
+                    language = 'ru'
+                else:
+                    language = accept_language
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
 
 

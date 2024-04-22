@@ -22,7 +22,8 @@ from .utils import (
     _validate_request_data,
     _check_max_resend_limit,
     _check_expired,
-    _validate_reset_password
+    _validate_reset_password,
+    _check_max_reset_limit
 )
 
 
@@ -303,6 +304,10 @@ class UserPasswordResetView(ViewSet):
         if phone_number:
             user = User.objects.filter(phone_number=phone_number).first()
             if user:
+                otp_reset = OTP.objects.filter(phone_number=phone_number, reset=True)
+                if otp_reset:
+                    return Response({'result': '', 'error': 'OTPs found', 'ok': False},
+                                    status=status.HTTP_400_BAD_REQUEST)
                 otp_code = _generate_otp_code()
                 reset_password_otp = OTP.objects.create(user=user, otp_code=otp_code, reset=True)
                 expires_at = reset_password_otp.created_at + timedelta(minutes=1)

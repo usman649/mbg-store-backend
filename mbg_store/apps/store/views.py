@@ -448,6 +448,33 @@ class ProductViewSet(ViewSet):
         return Response({'result': comments, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['products'],
+            properties={
+                'products': openapi.Schema(
+                    type=openapi.TYPE_ARRAY,
+                    items=openapi.Schema(
+                        type=openapi.TYPE_INTEGER
+                    ),
+                    description='Products ids'
+                )
+            }
+        ),
+        responses={200: ProductSerializer(many=True)},
+        tags=['Product']
+    )
+    def check_products_availability(self, request):
+        data = request.data
+        if data['products']:
+            products = Product.objects.filter(id__in=data['products'], is_available=True)
+            serializer = ProductSerializer(products, many=True)
+            return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+        else:
+            return Response({'result': '', 'error': 'No products found', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+    @swagger_auto_schema(
         manual_parameters=[
             openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
             openapi.Parameter('location_id', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
@@ -602,6 +629,12 @@ class OrderViewSet(ViewSet):
             serializer = OrderSerializer(order, data=data, partial=True)
             if serializer.is_valid():
                 serializer.save()
+                if status_code == 8:
+                    order_items = OrderItem.objects.filter(order_id=order_id)
+                    if order_items:
+                        for item in order_items:
+                            item.product.available += item.quantity
+                            item.product.save(update_fields=['available'])
                 return Response(data={'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
             return Response(
                 data={'result': '', 'error': serializer.errors, 'ok': False}
@@ -630,7 +663,7 @@ class OrderViewSet(ViewSet):
         tags=['Order']
     )
     def get_order_list(self, request):
-        orders = Order.objects.filter(user=request.user)
+        orders = Order.objects.filter(user=request.user).order_by('-updated_at', 'status')
         serializer = OrderDetailSerializer(orders, many=True)
         return Response(
             data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
