@@ -455,7 +455,7 @@ class ProductViewSet(ViewSet):
             openapi.Parameter('longitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING)
         ],
         responses={200: StoreSerializer(many=True)},
-        tags=['Product']
+        tags=['Store']
     )
     def get_stores_nearby(self, request):
         size = request.query_params.get('size', 5)
