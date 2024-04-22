@@ -14,7 +14,16 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from .models import User, OTP, ChangePassword
 from .serializers import UserCreateSerializer, UserGetSerializer, UserUpdateSerializer
-from .utils import _send_notification, _get_user_by_otp_key, _generate_otp_code, _delete_recent_otps
+from .utils import (
+    _send_notification,
+    _get_user_by_otp_key,
+    _generate_otp_code,
+    _delete_recent_otps,
+    _validate_request_data,
+    _check_max_resend_limit,
+    _check_expired,
+    _validate_reset_password
+)
 
 
 class UserViewSet(ViewSet):
@@ -32,14 +41,25 @@ class UserViewSet(ViewSet):
         if phone_number:
             all_otp = OTP.objects.filter(user_id=phone_number.id)
             latest_otp = all_otp.order_by('-created_at').first()
-            if len(all_otp) >= 3 and latest_otp.created_at > timezone.now() - timedelta(hours=12):
+            if len(all_otp) >= 3 and latest_otp.created_at > timezone.now() - timedelta(minutes=1):
                 return Response(
                     {'result': '',
                      'error': f'Maximum resend limit exceeded for the last {latest_otp.created_at + timedelta(hours=12)} hours',
                      'ok': False},
                     status=status.HTTP_400_BAD_REQUEST)
-        if phone_number:
-            phone_number.delete()
+            elif latest_otp and latest_otp.created_at < timezone.now() - timedelta(minutes=1) and len(all_otp) >= 3:
+                phone_number.delete()
+            else:
+                otp_code = _generate_otp_code()
+                otp = OTP.objects.create(user_id=phone_number.id, otp_code=otp_code)
+                otp.expires_at = otp.created_at + timedelta(minutes=1)
+                otp.save()
+                message = (
+                    f' Project: MBG \nuser: {phone_number.id} \nphone_number: {phone_number.phone_number}\ncode: {otp_code} '
+                    f'\notp_key: {otp.otp_key} '
+                    f'\nexpires: {otp.expires_at}')
+                _send_notification(message=message)
+                return Response({'result': {"otp_key": otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
         serializer = UserCreateSerializer(data=data)
         if serializer.is_valid():
             user = serializer.save()
@@ -78,7 +98,10 @@ class UserViewSet(ViewSet):
         otp_key = data.get('otp_key')
         if otp_code is None or otp_key is None:
             return Response({'result': '', "error": "Invalid data", 'ok': False}, status.HTTP_400_BAD_REQUEST)
-        otp = OTP.objects.filter(otp_key=otp_key, reset=False).first()
+        otp = OTP.objects.filter(otp_key=otp_key, reset=False, request_count=0).first()
+        if otp:
+            otp.request_count += 1
+            otp.save(update_fields=['request_count'])
         if not otp:
             return Response({'result': "", 'error': 'Invalid OtpKey', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
@@ -158,73 +181,62 @@ class UserViewSet(ViewSet):
     )
     def resend(self, request):
         data = request.data
-        key = data.get('otp_key')
-        if key is None:
-            return Response({'result': '', 'error': 'Invalid data', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-
-        user = _get_user_by_otp_key(key)
-
-        if not user:
-            return Response({'result': '', 'error': 'Invalid otp_key', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-        resent_otps = OTP.objects.filter(user_id=user.id, reset=False)
-        latest_otp = resent_otps.order_by('-created_at').first()
-        last_resent_otp = OTP.objects.filter(user_id=user.id, reset=True).order_by('-created_at')
-        if latest_otp.otp_key != key:
-            return Response({'result': '', 'error': 'OTP key has already been used', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-
+        validation_result = _validate_request_data(data)
+        if isinstance(validation_result, dict):
+            return Response(validation_result, status=status.HTTP_400_BAD_REQUEST)
+        key, user = validation_result
         resent_otps = OTP.objects.filter(user_id=user.id, reset=False)
         reset_password = OTP.objects.filter(user_id=user.id, reset=True)
-        if len(resent_otps) >= 3 or len(reset_password) >= 3:
-            if latest_otp.created_at > timezone.now() - timedelta(
-                    hours=12) or last_resent_otp.created_at < timezone.now() - timedelta(hours=12):
-                return Response(
-                    {'result': '',
-                     'error': f'Maximum resend limit exceeded for the last '
-                              f'{latest_otp.created_at + timedelta(hours=12)} hours', 'ok': False},
-                    status=status.HTTP_400_BAD_REQUEST)
-            else:
-                _delete_recent_otps(user.id)
-
-        old_otp = OTP.objects.filter(otp_key=key, reset=False).first()
-        old_reset_password = OTP.objects.filter(otp_key=key, reset=True).first()
-        if not old_otp or not old_reset_password:
-            return Response({'result': '', 'error': 'Invalid otp_key', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-        elif old_otp.expires_at > timezone.now() or old_otp.expires_at > timezone.now():
+        if (resent_otps and resent_otps.order_by('-created_at').first().otp_key != key) or (
+                reset_password and reset_password.order_by('-created_at').first().otp_key != key):
             return Response(
                 {'result': '', 'error': 'A verification code has been sent and has not expired', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST)
+        max_resend_limit_error = _check_max_resend_limit(resent_otps, reset_password)
+        if max_resend_limit_error:
+            return Response(max_resend_limit_error, status=status.HTTP_400_BAD_REQUEST)
+
+        expired_error = _check_expired(resent_otps, reset_password)
+        if expired_error:
+            return Response(expired_error, status=status.HTTP_400_BAD_REQUEST)
+
+        if resent_otps.first():
+            otp_code = _generate_otp_code()
+            new_otp = OTP.objects.create(user=user, otp_code=otp_code)
+            new_otp.expires_at = new_otp.created_at + timedelta(minutes=1)
+            new_otp.save()
+
+            message = (f' Project: MBG \nuser: {user.id} \nphone_number: {resent_otps.first().user.phone_number}'
+                       f'\ncode: {otp_code} \notp_key: {new_otp.otp_key} '
+                       f'\nexpires: {new_otp.expires_at}')
+            _send_notification(message=message)
+            if resent_otps.exists() and len(resent_otps) >= 3 and resent_otps.order_by(
+                    '-created_at').first().created_at > timezone.now() - timedelta(minutes=1):
+                resent_otps.exclude(id=new_otp.id).delete()
+
+            return Response({'result': {"otp_key": new_otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
+        elif reset_password.first():
+            otp_code = _generate_otp_code()
+            new_reset_password_otp = OTP.objects.create(user=user, otp_code=otp_code, reset=True)
+            new_reset_password_otp.expires_at = new_reset_password_otp.created_at + timedelta(minutes=2)
+            new_reset_password_otp.save()
+            message = (
+                f' Project: MBG \nuser: {user.id} \n'
+                f'phone_number: {user.phone_number}\n'
+                f'code: {otp_code}\n'
+                f'type: Reset'
+                f'\notp_key: {new_reset_password_otp.otp_key} '
+                f'\nexpires: {new_reset_password_otp.expires_at}')
+            _send_notification(message)
+            if reset_password and len(reset_password) >= 3 and reset_password.order_by(
+                    '-created_at').first().created_at > timezone.now() - timedelta(minutes=1):
+                reset_password.exclude(id=new_reset_password_otp.id).delete()
+
+            return Response({'result': {"otp_key": new_reset_password_otp.otp_key}, 'ok': True},
+                            status=status.HTTP_201_CREATED)
         else:
-            if old_otp:
-                otp_code = _generate_otp_code()
-                new_otp = OTP.objects.create(user=old_otp.user, otp_code=otp_code)
-                new_otp.expires_at = new_otp.created_at + timedelta(minutes=1)
-                new_otp.save()
-
-                message = (f' Project: MBG \nuser: {old_otp.user.id} \nphone_number: {old_otp.user.phone_number}'
-                           f'\ncode: {otp_code} \notp_key: {new_otp.otp_key} '
-                           f'\nexpires: {new_otp.expires_at}')
-                _send_notification(message=message)
-
-                return Response({'result': {"otp_key": new_otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
-            elif resent_otps:
-                otp_code = _generate_otp_code()
-                reset_password_otp = OTP.objects.create(user=old_otp.user, otp_code=otp_code, reset=True)
-                reset_password_otp.expires_at = reset_password_otp.created_at + timedelta(minutes=2)
-                reset_password_otp.save()
-                message = (
-                    f' Project: MBG \nuser: {user.id} \n'
-                    f'phone_number: {user.phone_number}\n'
-                    f'code: {otp_code}\n'
-                    f'type: Reset'
-                    f'\notp_key: {reset_password_otp.otp_key} '
-                    f'\nexpires: {reset_password_otp.expires_at}')
-                _send_notification(message)
-                return Response({'result': {"otp_key": reset_password_otp.otp_key}, 'ok': True},
-                                status=status.HTTP_201_CREATED)
+            return Response({'result': '', 'error': 'No OTPs found', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
 
     # ---------------------------------------------- AUTH ME -----------------------------------------------------------
     @swagger_auto_schema(
@@ -331,30 +343,20 @@ class UserPasswordResetView(ViewSet):
         otp_key = data.get('otp_key')
         if otp_code is None or otp_key is None:
             return Response({'result': '', "error": "Invalid data", 'ok': False}, status.HTTP_400_BAD_REQUEST)
-        otp = OTP.objects.filter(otp_key=otp_key, reset=True).first()
-        if not otp:
-            return Response({'result': "", 'error': 'Invalid OtpKey', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-        elif otp.expires_at < timezone.now():
-            return Response({'result': '', 'error': 'Expired OtpKey', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-
-        elif otp.otp_code != otp_code:
-            return Response({'result': "", 'error': 'Invalid OtpCode', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-
-        elif otp.expires_at > timezone.now() and otp.otp_code == otp_code:
-            user = _get_user_by_otp_key(otp_key)
-            if not user:
-                return Response({'result': "", 'error': 'User does not exist', 'ok': False},
-                                status=status.HTTP_400_BAD_REQUEST)
-            else:
-                _delete_recent_otps(user.id)
-                token = ChangePassword.objects.create(user_id=user.id)
-                expires_at = token.created_at + timedelta(minutes=2)
-                token.expires_at = expires_at
-                token.save()
-                return Response({'result': token.confirmed_key, 'ok': True}, status=status.HTTP_200_OK)
+        otp = OTP.objects.filter(otp_key=otp_key, reset=True, request_count=0).first()
+        if otp:
+            otp.request_count += 1
+            otp.save(update_fields=['request_count'])
+        expired_error = _validate_reset_password(otp, otp_code, otp_key)
+        if expired_error:
+            return Response(expired_error, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            _delete_recent_otps(otp.user.id)
+            token = ChangePassword.objects.create(user_id=otp.user.id)
+            expires_at = token.created_at + timedelta(minutes=2)
+            token.expires_at = expires_at
+            token.save()
+            return Response({'result': token.confirmed_key, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         request_body=openapi.Schema(
