@@ -7,9 +7,9 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
 from .models import Store, Product, OrderItem, Order, CommentImage, Category
+from .repository.get_comments import get_comments
 from .repository.get_popular_products import get_popular_products
 from .repository.get_product import get_product
-from .repository.get_comments import get_comments
 from .repository.get_product_by_discount import get_product_by_discount
 from .serializers import (
     StoreSerializer,
@@ -122,7 +122,6 @@ class StoreViewSet(ViewSet):
         serializer = StoreRetrieveSerializer(store, context={'request': request})
         return Response({"result": serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
-
     @swagger_auto_schema(
         manual_parameters=[
             openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
@@ -144,18 +143,16 @@ class StoreViewSet(ViewSet):
             if not shipping_address:
                 return Response({'result': '', 'error': 'No shipping address found', 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
-            nearby_stores_ids = Store.objects.annotate(
-                distance=(F('latitude') - float(shipping_address.latitude)) ** 2 + (
-                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by(
-                'distance')[:size]
-            nearby_stores = Store.objects.filter(id__in=nearby_stores_ids)
+            nearby_stores = Store.objects.annotate(
+                distance=(F('latitude') - shipping_address.latitude) ** 2.0 + (
+                        F('longitude') - shipping_address.longitude) ** 2.0).order_by(
+                'distance')[:int(size)]
             return Response({'result': StoreSerializer(nearby_stores, many=True).data, 'ok': True},
                             status=status.HTTP_200_OK)
         if longitude and latitude:
-            nearby_stores_ids = Store.objects.annotate(
-                distance=(F('latitude') - float(latitude)) ** 2 + (
-                        F('longitude') - float(longitude)) ** 2).values_list('id').order_by('distance')[:size]
-            nearby_stores = Store.objects.filter(id__in=nearby_stores_ids)
+            nearby_stores = Store.objects.annotate(
+                distance=(F('latitude') - float(latitude)) ** 2.0 + (
+                        F('longitude') - float(longitude)) ** 2.0).order_by('distance')[:int(size)]
 
             return Response({'result': StoreSerializer(nearby_stores, many=True).data, 'ok': True},
                             status=status.HTTP_200_OK)
@@ -452,8 +449,8 @@ class ProductViewSet(ViewSet):
                 return Response({'result': '', 'error': 'No shipping address found', 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
             nearby_stores_ids = Store.objects.annotate(
-                distance=(F('latitude') - float(shipping_address.latitude)) ** 2 + (
-                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by(
+                distance=(F('latitude') - float(shipping_address.latitude)) ** 2.0 + (
+                        F('longitude') - float(shipping_address.longitude)) ** 2.0).values_list('id').order_by(
                 'distance')[:5]
             query = {'store_id__in': nearby_stores_ids}
             nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
@@ -462,8 +459,8 @@ class ProductViewSet(ViewSet):
         else:
             if longitude and latitude:
                 nearby_stores_ids = Store.objects.annotate(
-                    distance=(F('latitude') - float(latitude)) ** 2 + (
-                            F('longitude') - float(longitude)) ** 2).values_list('id').order_by('distance')[:5]
+                    distance=(F('latitude') - float(latitude)) ** 2.0 + (
+                            F('longitude') - float(longitude)) ** 2.0).values_list('id').order_by('distance')[:5]
                 query = {'store_id__in': nearby_stores_ids}
                 nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
                                               page_size=int(size))
@@ -504,14 +501,21 @@ class ProductViewSet(ViewSet):
     )
     def check_products_availability(self, request):
         data = request.data
+        data_new = []
+        ids = [product['id'] for product in data['products']]
         if data['products']:
-            products = Product.objects.filter(id__in=data['products'], is_available=True)
-            serializer = ProductSerializer(products, many=True)
-            return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+            products = Product.objects.filter(id__in=ids, is_active=True)
+            for prod in data['products']:
+                product = products.get(id=prod['id'])
+                # for product in products:
+                #     if product.id == prod['id']:
+                product = ProductSerializer(product, context={"request": request}).data
+                product['count'] = prod['count']
+                data_new.append(product)
+            return Response({'result': data_new, 'ok': True}, status=status.HTTP_200_OK)
         else:
             return Response({'result': '', 'error': 'No products found', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-
 
 
 class CheckPromoCodeView(ViewSet):
