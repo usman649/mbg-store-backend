@@ -136,10 +136,25 @@ class GetStoreSerializer(serializers.ModelSerializer):
         return representation
 
 
-class StoreRetrieveSerializer(StoreSerializer):
+class StoreRetrieveSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
-        fields = ['created_at']
+        fields = ['id', 'legal_name', 'brand_name', 'description', 'logo', 'latitude', 'longitude',
+                  'store_location_name', 'customers_count', 'rating', 'rating_count', 'view_count', 'created_at',
+                  'working_time']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        language = 'ru'
+        if request:
+            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
+            if accept_language and not len(accept_language) > 2:
+                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
+                    language = 'ru'
+                else:
+                    language = accept_language
+        self.fields['working_time'] = serializers.CharField(source=f'working_time_{language}')
 
 
 class ProductImageSerializer(serializers.ModelSerializer):
