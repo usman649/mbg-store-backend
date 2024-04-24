@@ -491,11 +491,16 @@ class ProductViewSet(ViewSet):
                 'products': openapi.Schema(
                     type=openapi.TYPE_ARRAY,
                     items=openapi.Schema(
-                        type=openapi.TYPE_INTEGER
+                        type=openapi.TYPE_OBJECT,
+                        properties={
+                            'id': openapi.Schema(type=openapi.TYPE_INTEGER),
+                            'count': openapi.Schema(type=openapi.TYPE_INTEGER),
+                        },
+                        required=['id', 'count']
                     ),
-                    description='Products ids'
+                    description='List of products with their IDs and counts'
                 )
-            }
+            },
         ),
         responses={200: ProductSerializer(many=True)},
         tags=['Product']
@@ -503,13 +508,11 @@ class ProductViewSet(ViewSet):
     def check_products_availability(self, request):
         data = request.data
         data_new = []
-        ids = [product['id'] for product in data['products']]
+        ids = list(map(lambda product_id: product_id['id'], data['products']))
         if data['products']:
             products = Product.objects.filter(id__in=ids, is_active=True)
             for prod in data['products']:
                 product = products.get(id=prod['id'])
-                # for product in products:
-                #     if product.id == prod['id']:
                 product = ProductSerializer(product, context={"request": request}).data
                 product['count'] = prod['count']
                 data_new.append(product)
@@ -554,6 +557,7 @@ class ProductViewSet(ViewSet):
 
             return Response({'result': StoreSerializer(nearby_stores, many=True).data, 'ok': True},
                             status=status.HTTP_200_OK)
+
 
 class CheckPromoCodeView(ViewSet):
     @swagger_auto_schema(
