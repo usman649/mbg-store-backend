@@ -299,15 +299,19 @@ class UserPasswordResetView(ViewSet):
     )
     def reset_password(self, request):
         """Reset user password and send new password to user"""
-        phone_number = request.data.get('phone_number')
+        phone_number = request.data.get('phone_number', '')
 
         if phone_number:
-            user = User.objects.filter(phone_number=phone_number).first()
+            user = User.objects.filter(phone_number=phone_number, is_verified=True).first()
             if user:
-                otp_reset = OTP.objects.filter(phone_number=phone_number, reset=True)
-                if otp_reset:
-                    return Response({'result': '', 'error': 'OTPs found', 'ok': False},
+                otps = OTP.objects.filter(user=user, reset=True)
+                max_resend_limit_error = _check_max_reset_limit(otps)
+                if max_resend_limit_error:
+                    return Response({'result': '', 'error': max_resend_limit_error, 'ok': False},
                                     status=status.HTTP_400_BAD_REQUEST)
+                if otps and len(otps) >= 3 and otps.order_by(
+                        '-created_at').first().created_at > timezone.now() - timedelta(minutes=1):
+                    otps.delete()
                 otp_code = _generate_otp_code()
                 reset_password_otp = OTP.objects.create(user=user, otp_code=otp_code, reset=True)
                 expires_at = reset_password_otp.created_at + timedelta(minutes=1)
