@@ -1,9 +1,12 @@
-from .models import FAQ, AboutUs, Banner, Partner
-from rest_framework import status
-from rest_framework.viewsets import ViewSet
-from rest_framework.response import Response
+from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.viewsets import ViewSet
+
+from .models import FAQ, AboutUs, Banner, Partner
 from .serializers import FAQSerializer, AboutUsSerializer, BannerSerializer, PartnerSerializer
+from ..store.models import Product, Store, Order
 
 
 class BaseViewSet(ViewSet):
@@ -48,3 +51,31 @@ class BaseViewSet(ViewSet):
         return Response(
             {'result': PartnerSerializer(partners, many=True, context={'request': request}).data, 'ok': True}
         )
+
+    @swagger_auto_schema(
+        responses={200: openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'result': openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={
+                        'product_count': openapi.Schema(type=openapi.TYPE_INTEGER),
+                        'stores_count': openapi.Schema(type=openapi.TYPE_INTEGER),
+                        'orders_count': openapi.Schema(type=openapi.TYPE_INTEGER),
+                    }
+                )
+            }
+        )},
+        tags=['Base']
+    )
+    def get_statistics(self, request):
+        product_count = Product.objects.count()
+        stores_count = Store.objects.count()
+        orders_count = Order.objects.count()
+        return Response({
+            'result': {
+                'product_count': product_count,
+                'stores_count': stores_count,
+                'orders_count': orders_count
+            }
+        })
