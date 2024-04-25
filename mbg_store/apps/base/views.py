@@ -78,4 +78,4 @@ class BaseViewSet(ViewSet):
                 'stores_count': stores_count,
                 'orders_count': orders_count
             }
-        })
+            , 'ok': True}, status=status.HTTP_200_OK)

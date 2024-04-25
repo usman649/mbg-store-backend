@@ -309,9 +309,6 @@ class UserPasswordResetView(ViewSet):
                 if max_resend_limit_error:
                     return Response({'result': '', 'error': max_resend_limit_error, 'ok': False},
                                     status=status.HTTP_400_BAD_REQUEST)
-                if otps and len(otps) >= 3 and otps.order_by(
-                        '-created_at').first().created_at > timezone.now() - timedelta(minutes=1):
-                    otps.delete()
                 otp_code = _generate_otp_code()
                 reset_password_otp = OTP.objects.create(user=user, otp_code=otp_code, reset=True)
                 expires_at = reset_password_otp.created_at + timedelta(minutes=1)
@@ -325,6 +322,9 @@ class UserPasswordResetView(ViewSet):
                     f'\notp_key: {reset_password_otp.otp_key} '
                     f'\nexpires: {reset_password_otp.expires_at}')
                 _send_notification(message=message)
+                if otps and len(otps) >= 3 and otps.order_by(
+                        '-created_at').first().created_at > timezone.now() - timedelta(minutes=1):
+                    otps.exclude(id=reset_password_otp.id).delete()
                 return Response({'result': {"otp_key": reset_password_otp.otp_key}, 'ok': True},
                                 status=status.HTTP_200_OK)
             return Response({'result': '', "error": "User not found", 'ok': False},
