@@ -1,5 +1,6 @@
 from django.db import models
 from ..authentication.models import User
+from ..abstract.SoftDelete_model import SoftDelete
 
 TYPE_SUPPORT = (
     (0, "Closed"),
@@ -8,14 +9,11 @@ TYPE_SUPPORT = (
 )
 
 
-class Room(models.Model):
+class Room(SoftDelete):
     name = models.CharField(max_length=100, default='Room')
     user = models.OneToOneField(User, on_delete=models.CASCADE)
 
     status = models.BooleanField(default=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.name
@@ -31,16 +29,18 @@ class Room(models.Model):
     class Meta:
         ordering = ('-created_at',)
 
+    def deleted(self):
+        super().deleted()
+        self.room.filter(deleted_at__isnull=True).deleted()
 
-class Message(models.Model):
+
+class Message(SoftDelete):
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name='room')
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='user', null=True, blank=True)
     text = models.TextField(blank=True)
     image = models.ImageField(upload_to='messages/', null=True, blank=True)
 
     is_answered = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.room.name
@@ -49,7 +49,7 @@ class Message(models.Model):
         ordering = ('created_at',)
 
 
-class Support(models.Model):
+class Support(SoftDelete):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='client')
     email = models.EmailField(max_length=254)
     topic = models.CharField(max_length=100)
@@ -57,14 +57,15 @@ class Support(models.Model):
 
     type = models.IntegerField(default=1, choices=TYPE_SUPPORT)
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
     def __str__(self):
         return self.email
 
+    def deleted(self):
+        super().deleted()
+        self.suport.filter(deleted_at__isnull=True).deleted()
 
-class SupportFile(models.Model):
+
+class SupportFile(SoftDelete):
     support = models.ForeignKey(Support, on_delete=models.CASCADE, related_name='suport')
     file = models.FileField(upload_to='supplies/', null=True, blank=True)
 

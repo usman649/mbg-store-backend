@@ -2,6 +2,7 @@ from math import radians, cos, sin, sqrt, atan2
 
 from apps.authentication.models import User
 from django.db import models
+from ..abstract.SoftDelete_model import SoftDelete
 
 from .shipping.models import ShippingAddress
 from .utels.generate_promo_code import generate_promo_code
@@ -24,7 +25,7 @@ ORDER_TYPE_CHOICES = (
 )
 
 
-class Store(models.Model):
+class Store(SoftDelete):
     legal_name = models.CharField(max_length=100)
     brand_name = models.CharField(max_length=100, null=True, blank=True)
     description = models.CharField(max_length=500)
@@ -39,9 +40,6 @@ class Store(models.Model):
     rating = models.FloatField(default=5)
     rating_count = models.IntegerField(default=1)
     view_count = models.IntegerField(default=0)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def save(self, *args, **kwargs):
         self.legal_name = self.legal_name.upper() if self.legal_name else None
@@ -84,16 +82,17 @@ class Store(models.Model):
             nearby_stores = nearby_stores[:5]
             return nearby_stores
 
+    def deleted(self):
+        super().deleted()
+        self.product_set.filter(deleted_at__isnull=True).deleted()
 
-class Category(models.Model):
+
+class Category(SoftDelete):
     name = models.CharField(max_length=100)
     icone = models.ImageField(upload_to="icone", null=True, blank=True)
     image = models.ImageField(upload_to="image", null=True, blank=True)
 
     is_popular = models.BooleanField(default=False)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.name
@@ -102,15 +101,18 @@ class Category(models.Model):
         verbose_name = "Category"
         verbose_name_plural = "Categories"
 
+    def deleted(self):
+        super().deleted()
+        self.basicproduct_set.filter(deleted_at__isnull=True).deleted()
+        self.products_categories.filter(deleted_at__isnull=True).deleted()
 
-class BasicProduct(models.Model):
+
+class BasicProduct(SoftDelete):
     category = models.ForeignKey(Category, on_delete=models.CASCADE)
     name = models.CharField(max_length=150)
     description = models.CharField(max_length=200)
     amount_type = models.CharField(max_length=100)
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
     is_verified = models.BooleanField(default=False)
 
     def __str__(self):
@@ -120,8 +122,13 @@ class BasicProduct(models.Model):
         verbose_name = "BasicProduct"
         verbose_name_plural = "BasicProducts"
 
+    def deleted(self):
+        super().deleted()
+        self.basic_products.filter(deleted_at__isnull=True).deleted()
+        self.product_images.filter(deleted_at__isnull=True).deleted()
 
-class Product(models.Model):
+
+class Product(SoftDelete):
     store = models.ForeignKey(Store, on_delete=models.CASCADE)
     category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="products_categories")
     product = models.ForeignKey(BasicProduct, on_delete=models.CASCADE, related_name="basic_products", null=True,
@@ -143,8 +150,6 @@ class Product(models.Model):
     rating_count = models.IntegerField(default=1)
     view_count = models.IntegerField(default=0)
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
     is_active = models.BooleanField(default=True)
 
     def __str__(self):
@@ -167,13 +172,15 @@ class Product(models.Model):
         verbose_name = "Product"
         verbose_name_plural = "Products"
 
+    def deleted(self):
+        super().deleted()
+        self.product_comments.filter(deleted_at__isnull=True).deleted()
+        self.orderitem_set.filter(deleted_at__isnull=True).deleted()
 
-class ProductImage(models.Model):
+
+class ProductImage(SoftDelete):
     product = models.ForeignKey(BasicProduct, on_delete=models.CASCADE, related_name="product_images")
     image = models.ImageField(upload_to='products')
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.product.name
@@ -183,7 +190,7 @@ class ProductImage(models.Model):
         verbose_name_plural = "ProductImages"
 
 
-class ProductComment(models.Model):
+class ProductComment(SoftDelete):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="product_comments")
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="user_comments")
     rating = models.FloatField(default=0)
@@ -191,28 +198,26 @@ class ProductComment(models.Model):
     comment = models.TextField(max_length=300, null=True, blank=True)
     is_active = models.BooleanField(default=True)
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
     def __str__(self):
         return f"{self.id}"
 
     class Meta:
         ordering = ["-created_at"]
 
+    def deleted(self):
+        super().deleted()
+        self.comment_images.filter(deleted_at__isnull=True).deleted()
 
-class CommentImage(models.Model):
+
+class CommentImage(SoftDelete):
     comment = models.ForeignKey(ProductComment, on_delete=models.CASCADE, related_name="comment_images")
     image = models.FileField(upload_to='comment_images/')
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.id}"
 
 
-class Order(models.Model):
+class Order(SoftDelete):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     full_name = models.CharField(max_length=100, blank=True)
     phone_number = models.CharField(max_length=14, blank=True)
@@ -227,9 +232,6 @@ class Order(models.Model):
 
     promo_code = models.ForeignKey('PromoCode', on_delete=models.PROTECT, blank=True, null=True)
     status = models.IntegerField(default=0, choices=ORDER_STATUS_CHOICES)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.id}"
@@ -257,16 +259,17 @@ class Order(models.Model):
 
         return self.total_price
 
+    def deleted(self):
+        super().deleted()
+        self.orderitem_set.filter(deleted_at__isnull=True).deleted()
 
-class OrderItem(models.Model):
+
+class OrderItem(SoftDelete):
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     price = models.FloatField(default=0)
     discount_price = models.FloatField(default=0)
     quantity = models.IntegerField(default=0)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f'Order: {self.order.id} - User: {self.order.user.full_name}'

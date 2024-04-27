@@ -2,6 +2,7 @@ from django.contrib import admin
 from django import forms
 from apps.store.models import Product
 from .models import User, OTP
+from ..abstract.DeletedAtFilter_admins import CustomModelAdmin
 
 
 class UserAdminForm(forms.ModelForm):
@@ -24,12 +25,12 @@ class UserAdminForm(forms.ModelForm):
 
 
 @admin.register(User)
-class UserAdmin(admin.ModelAdmin):
-    list_display = ['id', 'phone_number', 'full_name', 'gender', 'is_active', 'is_verified']
+class UserAdmin(CustomModelAdmin):
+    list_display = ['id', 'phone_number', 'full_name', 'gender', 'is_active', 'is_verified', 'deleted_at']
     list_display_links = ['id', 'phone_number']
     form = UserAdminForm
 
 
 @admin.register(OTP)
-class OtpAdmin(admin.ModelAdmin):
-    list_display = ['id', 'user', 'otp_code', 'otp_key']
+class OtpAdmin(CustomModelAdmin):
+    list_display = ['id', 'user', 'otp_code', 'otp_key', 'deleted_at']

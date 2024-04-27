@@ -1,16 +1,17 @@
 from django.contrib import admin
 from .models import Room, Message, Support, SupportFile
+from ..abstract.DeletedAtFilter_admins import CustomModelAdmin
 
 
 class MessageAdmin(admin.TabularInline):
     model = Message
     extra = 1
-    exclude = ('user', 'is_answered')
+    exclude = ('user', 'is_answered', 'deleted_at')
 
 
 @admin.register(Room)
-class RoomAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'status')
+class RoomAdmin(CustomModelAdmin):
+    list_display = ('id', 'name', 'status', 'deleted_at')
     inlines = [MessageAdmin]
 
 
@@ -20,6 +21,6 @@ class SupportFileAdmin(admin.TabularInline):
 
 
 @admin.register(Support)
-class SupportAdmin(admin.ModelAdmin):
-    list_display = ('id', 'email', 'type')
+class SupportAdmin(CustomModelAdmin):
+    list_display = ('id', 'email', 'type', 'deleted_at')
     inlines = [SupportFileAdmin]
