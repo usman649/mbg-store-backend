@@ -27,13 +27,23 @@ custom_delete_action.short_description = "Delete selected"
 
 
 class CustomModelAdmin(admin.ModelAdmin):
-    list_filter = (DeletedAtFilter,)
     exclude = ('deleted_at',)
+
+    def get_list_filter(self, request):
+        list_filter = tuple(self.list_filter)
+        list_filter += (DeletedAtFilter,)
+        return list_filter
 
     def has_delete_permission(self, request, obj=None):
         return False
 
     actions = (custom_delete_action,)
+
+    def get_actions(self, request):
+        if request.GET.get('deleted'):
+            actions = {}
+            return actions
+        return super(CustomModelAdmin, self).get_actions(request)
 
     def delete_model(self, request, obj):
         obj.deleted()
