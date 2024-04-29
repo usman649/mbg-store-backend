@@ -57,13 +57,12 @@ class User(SoftDelete):
         from ..store.shipping.models import ShippingAddress
         from ..store.models import Order
         from ..chat.models import Room, Message, Support
-
         related_objects = {
             'otp_set': OTP,
             'changepassword_set': ChangePassword,
             'shippingaddress_set': ShippingAddress,
             'order_set': Order,
-            'room_set': Room,
+            'room': Room,
             'message_set': Message,
             'support_set': Support,
         }
