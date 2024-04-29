@@ -201,7 +201,7 @@ SWAGGER_SETTINGS = {
     ],
     'LOGIN_URL': 'api/v1/auth/login',
 }
-if DEBUG is True:
+if DEBUG is False:
     AWS_ACCESS_KEY_ID = 'DO00NGMWMWCZLZEEDJWK'
     AWS_SECRET_ACCESS_KEY = 'd9LGiBqb0fD8CrYldaO8cu8u6ay8haFNeZMT4YwIJMg'
     AWS_STORAGE_BUCKET_NAME = 'mbgstore'

@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 from django.db import models
 from .utils import validate_uz_number
@@ -53,10 +54,23 @@ class User(SoftDelete):
 
     def deleted(self):
         super().deleted()
-        self.otp_set.filter(deleted_at__isnull=True).deleted()
-        self.changepassword_set.filter(deleted_at__isnull=True).deleted()
-        self.shippingaddress_set.filter(deleted_at__isnull=True).deleted()
-        self.order_set.filter(deleted_at__isnull=True).deleted()
+        from ..store.shipping.models import ShippingAddress
+        from ..store.models import Order
+        from ..chat.models import Room, Message, Support
+
+        related_objects = {
+            'otp_set': OTP,
+            'changepassword_set': ChangePassword,
+            'shippingaddress_set': ShippingAddress,
+            'order_set': Order,
+            'room_set': Room,
+            'message_set': Message,
+            'support_set': Support,
+        }
+
+        for related_name, related_model in related_objects.items():
+            related_objects_to_delete = getattr(self, related_name).filter(deleted_at__isnull=True)
+            related_objects_to_delete.update(deleted_at=datetime.now())
 
 
 class OTP(SoftDelete):

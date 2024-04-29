@@ -1,7 +1,8 @@
 from django.contrib import admin
 from .models import TelegramUser
+from ..abstract.DeletedAtFilter_admins import CustomModelAdmin
 
 
 @admin.register(TelegramUser)
-class TelegramUserAdmin(admin.ModelAdmin):
+class TelegramUserAdmin(CustomModelAdmin):
     list_display = ('id', 'telegram_id', 'full_name')

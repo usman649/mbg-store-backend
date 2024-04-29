@@ -1,3 +1,4 @@
+from datetime import datetime
 from math import radians, cos, sin, sqrt, atan2
 
 from apps.authentication.models import User
@@ -84,7 +85,8 @@ class Store(SoftDelete):
 
     def deleted(self):
         super().deleted()
-        self.product_set.filter(deleted_at__isnull=True).deleted()
+        for product in self.product_set.filter(deleted_at__isnull=True):
+            product.deleted()
 
 
 class Category(SoftDelete):
@@ -103,8 +105,15 @@ class Category(SoftDelete):
 
     def deleted(self):
         super().deleted()
-        self.basicproduct_set.filter(deleted_at__isnull=True).deleted()
-        self.products_categories.filter(deleted_at__isnull=True).deleted()
+
+        related_objects = {
+            'basicproduct_set': BasicProduct,
+            'products_categories': Product,
+        }
+
+        for related_name, related_model in related_objects.items():
+            related_objects_to_delete = getattr(self, related_name).filter(deleted_at__isnull=True)
+            related_objects_to_delete.update(deleted_at=datetime.now())
 
 
 class BasicProduct(SoftDelete):
@@ -124,8 +133,15 @@ class BasicProduct(SoftDelete):
 
     def deleted(self):
         super().deleted()
-        self.basic_products.filter(deleted_at__isnull=True).deleted()
-        self.product_images.filter(deleted_at__isnull=True).deleted()
+
+        related_objects = {
+            'basic_products': Product,
+            'product_images': ProductImage,
+        }
+
+        for related_name, related_model in related_objects.items():
+            related_objects_to_delete = getattr(self, related_name).filter(deleted_at__isnull=True)
+            related_objects_to_delete.update(deleted_at=datetime.now())
 
 
 class Product(SoftDelete):
@@ -174,8 +190,15 @@ class Product(SoftDelete):
 
     def deleted(self):
         super().deleted()
-        self.product_comments.filter(deleted_at__isnull=True).deleted()
-        self.orderitem_set.filter(deleted_at__isnull=True).deleted()
+
+        related_objects = {
+            'product_comments': ProductComment,
+            'orderitem_set': OrderItem,
+        }
+
+        for related_name, related_model in related_objects.items():
+            related_objects_to_delete = getattr(self, related_name).filter(deleted_at__isnull=True)
+            related_objects_to_delete.update(deleted_at=datetime.now())
 
 
 class ProductImage(SoftDelete):
@@ -206,7 +229,8 @@ class ProductComment(SoftDelete):
 
     def deleted(self):
         super().deleted()
-        self.comment_images.filter(deleted_at__isnull=True).deleted()
+        for comment_image in self.comment_images.filter(deleted_at__isnull=True):
+            comment_image.deleted()
 
 
 class CommentImage(SoftDelete):
@@ -261,7 +285,8 @@ class Order(SoftDelete):
 
     def deleted(self):
         super().deleted()
-        self.orderitem_set.filter(deleted_at__isnull=True).deleted()
+        for order_item in self.orderitem_set.filter(deleted_at__isnull=True):
+            order_item.delete()
 
 
 class OrderItem(SoftDelete):

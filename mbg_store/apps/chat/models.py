@@ -31,7 +31,8 @@ class Room(SoftDelete):
 
     def deleted(self):
         super().deleted()
-        self.room.filter(deleted_at__isnull=True).deleted()
+        for message in self.room.filter(deleted_at__isnull=True):
+            message.delete()
 
 
 class Message(SoftDelete):
@@ -62,7 +63,8 @@ class Support(SoftDelete):
 
     def deleted(self):
         super().deleted()
-        self.suport.filter(deleted_at__isnull=True).deleted()
+        for support in self.suport.filter(deleted_at__isnull=True):
+            support.delete()
 
 
 class SupportFile(SoftDelete):
