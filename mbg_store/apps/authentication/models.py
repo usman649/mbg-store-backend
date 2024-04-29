@@ -62,7 +62,7 @@ class User(SoftDelete):
             'changepassword_set': ChangePassword,
             'shippingaddress_set': ShippingAddress,
             'order_set': Order,
-            'room': Room,
+            'rooms_set': Room,
             'message_set': Message,
             'support_set': Support,
         }
