@@ -84,7 +84,7 @@ class CategoryAdmin(CustomModelAdmin):
 
 @admin.register(PromoCode)
 class PromoCode(CustomModelAdmin):
-    list_display = ('id', 'promocode', 'discount', 'start_date', 'end_date', 'active')
+    list_display = ('id', 'promocode', 'discount', 'start_date', 'end_date', 'active', 'deleted_at')
 
 
 @admin.register(ProductComment)

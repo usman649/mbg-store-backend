@@ -304,7 +304,7 @@ class OrderItem(SoftDelete):
         verbose_name_plural = "OrderItems"
 
 
-class PromoCode(models.Model):
+class PromoCode(SoftDelete):
     promocode = models.CharField(max_length=10, unique=True, default=generate_promo_code)
     discount = models.IntegerField(default=0)
     start_date = models.DateField()

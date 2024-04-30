@@ -23,7 +23,8 @@ from .utils import (
     _check_max_resend_limit,
     _check_expired,
     _validate_reset_password,
-    _check_max_reset_limit
+    _check_max_reset_limit,
+    _validate_user_by_phone_numer
 )
 
 
@@ -39,6 +40,9 @@ class UserViewSet(ViewSet):
     def create(self, request):
         data = request.data
         phone_number = User.objects.filter(phone_number=data.get('phone_number', ''), is_verified=False).first()
+        check_error = _validate_user_by_phone_numer(phone_number=data.get('phone_number', ''))
+        if check_error:
+            return Response(check_error, status=status.HTTP_400_BAD_REQUEST)
         if phone_number:
             all_otp = OTP.objects.filter(user_id=phone_number.id)
             latest_otp = all_otp.order_by('-created_at').first()
@@ -307,8 +311,7 @@ class UserPasswordResetView(ViewSet):
                 otps = OTP.objects.filter(user=user, reset=True)
                 max_resend_limit_error = _check_max_reset_limit(otps)
                 if max_resend_limit_error:
-                    return Response({'result': '', 'error': max_resend_limit_error, 'ok': False},
-                                    status=status.HTTP_400_BAD_REQUEST)
+                    return Response(max_resend_limit_error,status=status.HTTP_400_BAD_REQUEST)
                 otp_code = _generate_otp_code()
                 reset_password_otp = OTP.objects.create(user=user, otp_code=otp_code, reset=True)
                 expires_at = reset_password_otp.created_at + timedelta(minutes=1)

@@ -12,7 +12,7 @@ GENDER_CHOICES = (
 
 
 class User(SoftDelete):
-    phone_number = models.CharField(max_length=14, validators=[validate_uz_number], unique=True)
+    phone_number = models.CharField(max_length=14, validators=[validate_uz_number])
     full_name = models.CharField(max_length=100, blank=True)
     gender = models.CharField(max_length=1, choices=GENDER_CHOICES, blank=True)
     birth_date = models.DateField(null=True, blank=True)
