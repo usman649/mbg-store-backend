@@ -98,3 +98,12 @@ def _validate_reset_password(otp, otp_code, otp_key):
         if not user:
             return {'result': "", 'error': 'User does not exist', 'ok': False},
     return None
+
+
+def _validate_user_by_phone_numer(phone_number):
+    from .models import User
+
+    user = User.objects.filter(phone_number=phone_number, is_verified=True, is_active=True).first()
+    if user:
+        return {'result': "", 'error': "User already exists", "ok": False}
+    return None

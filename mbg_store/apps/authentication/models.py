@@ -1,7 +1,9 @@
 import uuid
+from datetime import datetime
 
 from django.db import models
 from .utils import validate_uz_number
+from ..abstract.SoftDelete_model import SoftDelete
 
 GENDER_CHOICES = (
     ('M', 'Male'),
@@ -9,8 +11,8 @@ GENDER_CHOICES = (
 )
 
 
-class User(models.Model):
-    phone_number = models.CharField(max_length=14, validators=[validate_uz_number], unique=True)
+class User(SoftDelete):
+    phone_number = models.CharField(max_length=14, validators=[validate_uz_number])
     full_name = models.CharField(max_length=100, blank=True)
     gender = models.CharField(max_length=1, choices=GENDER_CHOICES, blank=True)
     birth_date = models.DateField(null=True, blank=True)
@@ -21,9 +23,6 @@ class User(models.Model):
 
     is_active = models.BooleanField(default=True)
     is_verified = models.BooleanField(default=False)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f'{self.id}'
@@ -53,8 +52,27 @@ class User(models.Model):
 
         return True
 
+    def deleted(self):
+        super().deleted()
+        from ..store.shipping.models import ShippingAddress
+        from ..store.models import Order
+        from ..chat.models import Room, Message, Support
+        related_objects = {
+            'otp_set': OTP,
+            'changepassword_set': ChangePassword,
+            'shippingaddress_set': ShippingAddress,
+            'order_set': Order,
+            'rooms_set': Room,
+            'message_set': Message,
+            'support_set': Support,
+        }
 
-class OTP(models.Model):
+        for related_name, related_model in related_objects.items():
+            related_objects_to_delete = getattr(self, related_name).filter(deleted_at__isnull=True)
+            related_objects_to_delete.update(deleted_at=datetime.now())
+
+
+class OTP(SoftDelete):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     otp_code = models.CharField(max_length=8)
     otp_key = models.CharField(default=uuid.uuid4, max_length=200)
@@ -68,7 +86,7 @@ class OTP(models.Model):
         return self.user.phone_number
 
 
-class ChangePassword(models.Model):
+class ChangePassword(SoftDelete):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     confirmed_key = models.CharField(default=uuid.uuid4, max_length=200)
 

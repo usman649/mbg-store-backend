@@ -1,8 +1,9 @@
 from django.db import models
 from apps.authentication.models import User
+from ...abstract.SoftDelete_model import SoftDelete
 
 
-class ShippingAddress(models.Model):
+class ShippingAddress(SoftDelete):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     address_name = models.CharField(max_length=250)
     address = models.CharField(max_length=250)
@@ -12,9 +13,6 @@ class ShippingAddress(models.Model):
     latitude = models.FloatField()
     longitude = models.FloatField()
     main_address = models.BooleanField(default=False)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.address

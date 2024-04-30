@@ -1,21 +1,23 @@
 from django.contrib import admin
 from .models import Store, Product, Order, OrderItem, Category, ProductImage, PromoCode, ProductComment, CommentImage, \
     BasicProduct
+from ..abstract.DeletedAtFilter_admins import CustomModelAdmin
 
 
 @admin.register(Store)
-class StoreAdmin(admin.ModelAdmin):
-    list_display = ('id', 'legal_name', 'brand_name', 'customers_count', 'rating', 'view_count')
+class StoreAdmin(CustomModelAdmin):
+    list_display = ('id', 'legal_name', 'brand_name', 'customers_count', 'rating', 'view_count', 'deleted_at')
 
 
 class ProductImageAdmin(admin.TabularInline):
+    exclude = ('deleted_at',)
     model = ProductImage
     extra = 1
 
 
 @admin.register(BasicProduct)
-class BasicProductAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'category', 'is_verified')
+class BasicProductAdmin(CustomModelAdmin):
+    list_display = ('id', 'name', 'category', 'is_verified', 'deleted_at')
     inlines = [ProductImageAdmin]
 
     def save_model(self, request, obj, form, change):
@@ -40,11 +42,13 @@ class BasicProductAdmin(admin.ModelAdmin):
 
 
 @admin.register(Product)
-class ProductAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'store', 'price', 'discount_price', 'available', 'rating', 'view_count', 'is_active')
+class ProductAdmin(CustomModelAdmin):
+    list_display = (
+        'id', 'name', 'store', 'price', 'discount_price', 'available', 'rating', 'view_count', 'is_active',
+        "deleted_at")
     exclude = (
         'name', 'name_uz', 'name_ru', 'description', 'description_uz', 'description_ru', 'category', 'amount_type',
-        'amount_type_uz', 'amount_type_ru')
+        'amount_type_uz', 'amount_type_ru', "deleted_at")
 
     def save_model(self, request, obj, form, change):
         basic_product = BasicProduct.objects.get(id=obj.product_id)
@@ -64,30 +68,30 @@ class ProductAdmin(admin.ModelAdmin):
 
 
 @admin.register(Order)
-class OrderAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 'type', 'total_price', 'status')
+class OrderAdmin(CustomModelAdmin):
+    list_display = ('id', 'user', 'type', 'total_price', 'status', "deleted_at")
 
 
 @admin.register(OrderItem)
-class OrderItemAdmin(admin.ModelAdmin):
-    list_display = ('id', 'order', 'product', 'quantity')
+class OrderItemAdmin(CustomModelAdmin):
+    list_display = ('id', 'order', 'product', 'quantity', "deleted_at")
 
 
 @admin.register(Category)
-class CategoryAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name')
+class CategoryAdmin(CustomModelAdmin):
+    list_display = ('id', 'name', "deleted_at")
 
 
 @admin.register(PromoCode)
-class PromoCode(admin.ModelAdmin):
-    list_display = ('id', 'promocode', 'discount', 'start_date', 'end_date', 'active')
+class PromoCode(CustomModelAdmin):
+    list_display = ('id', 'promocode', 'discount', 'start_date', 'end_date', 'active', 'deleted_at')
 
 
 @admin.register(ProductComment)
-class ProductComment(admin.ModelAdmin):
-    list_display = ('id', 'product', 'rating', 'comment')
+class ProductComment(CustomModelAdmin):
+    list_display = ('id', 'product', 'rating', 'comment', "deleted_at")
 
 
 @admin.register(CommentImage)
-class ProductComment(admin.ModelAdmin):
-    list_display = ('id', 'comment', 'image')
+class ProductComment(CustomModelAdmin):
+    list_display = ('id', 'comment', 'image', 'deleted_at')
