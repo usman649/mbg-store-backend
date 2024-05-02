@@ -1,6 +1,6 @@
 from django.contrib import admin
 from .models import Store, Product, Order, OrderItem, Category, ProductImage, PromoCode, ProductComment, CommentImage, \
-    BasicProduct
+    BasicProduct, ProductCommentAnswer
 from ..abstract.DeletedAtFilter_admins import CustomModelAdmin
 
 
@@ -87,9 +87,16 @@ class PromoCode(CustomModelAdmin):
     list_display = ('id', 'promocode', 'discount', 'start_date', 'end_date', 'active', 'deleted_at')
 
 
+class ProductCommentAnswerAdmin(admin.TabularInline):
+    model = ProductCommentAnswer
+    extra = 1
+    exclude = ('name', 'deleted_at')
+
+
 @admin.register(ProductComment)
 class ProductComment(CustomModelAdmin):
     list_display = ('id', 'product', 'rating', 'comment', "deleted_at")
+    inlines = [ProductCommentAnswerAdmin]
 
 
 @admin.register(CommentImage)

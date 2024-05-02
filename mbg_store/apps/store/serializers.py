@@ -11,7 +11,9 @@ from .models import (
     ProductComment,
     CommentImage,
     PromoCode,
-    Category)
+    Category,
+    ProductCommentAnswer
+)
 from .repository.get_comparison_products import get_comparison_products
 from .repository.get_filter_by_order import get_filter_by_order
 from .shipping.models import ShippingAddress
@@ -73,6 +75,18 @@ class CommentSerializer(serializers.ModelSerializer):
         queryset = obj.comment_images.all()
         serializer = CommentImageSerializer(queryset, many=True, context=self.context)
         return serializer.data
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['answers'] = CommentAnswerSerializer(ProductCommentAnswer.objects.filter(comment_answers=instance),
+                                                  many=True).data
+        return data
+
+
+class CommentAnswerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductCommentAnswer
+        fields = ['id', 'comment_answers', 'name', 'comment']
 
 
 class StoreSerializer(serializers.ModelSerializer):

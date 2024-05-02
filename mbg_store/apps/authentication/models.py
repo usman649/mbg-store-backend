@@ -62,9 +62,9 @@ class User(SoftDelete):
             'changepassword_set': ChangePassword,
             'shippingaddress_set': ShippingAddress,
             'order_set': Order,
-            'rooms_set': Room,
-            'message_set': Message,
-            'support_set': Support,
+            'rooms_user': Room,
+            'user': Message,
+            'client': Support,
         }
 
         for related_name, related_model in related_objects.items():

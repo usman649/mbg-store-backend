@@ -24,7 +24,8 @@ from .utils import (
     _check_expired,
     _validate_reset_password,
     _check_max_reset_limit,
-    _validate_user_by_phone_numer
+    _validate_user_by_phone_numer,
+    _sof_delete,
 )
 
 
@@ -53,7 +54,7 @@ class UserViewSet(ViewSet):
                      'ok': False},
                     status=status.HTTP_400_BAD_REQUEST)
             elif latest_otp and latest_otp.created_at < timezone.now() - timedelta(minutes=1) and len(all_otp) >= 3:
-                phone_number.delete()
+                _sof_delete(all_otp)
             else:
                 otp_code = _generate_otp_code()
                 otp = OTP.objects.create(user_id=phone_number.id, otp_code=otp_code)
@@ -127,7 +128,7 @@ class UserViewSet(ViewSet):
                 _delete_recent_otps(user.id)
                 user.is_verified = True
                 user.save(update_fields=['is_verified'])
-                otp.delete()
+                otp.deleted()
                 message = f' Project: MBG \nuser: {user.id} \nDetail: User verified'
                 _send_notification(message=message)
                 return Response({'result': 'User verified', 'ok': True}, status=status.HTTP_200_OK)
@@ -217,7 +218,7 @@ class UserViewSet(ViewSet):
             _send_notification(message=message)
             if resent_otps.exists() and len(resent_otps) >= 3 and resent_otps.order_by(
                     '-created_at').first().created_at > timezone.now() - timedelta(minutes=1):
-                resent_otps.exclude(id=new_otp.id).delete()
+                _sof_delete(resent_otps.exclude(id=new_otp.id))
 
             return Response({'result': {"otp_key": new_otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
         elif reset_password.first():
@@ -235,7 +236,7 @@ class UserViewSet(ViewSet):
             _send_notification(message)
             if reset_password and len(reset_password) >= 3 and reset_password.order_by(
                     '-created_at').first().created_at > timezone.now() - timedelta(minutes=1):
-                reset_password.exclude(id=new_reset_password_otp.id).delete()
+                _sof_delete(reset_password.exclude(id=new_reset_password_otp.id))
 
             return Response({'result': {"otp_key": new_reset_password_otp.otp_key}, 'ok': True},
                             status=status.HTTP_201_CREATED)
@@ -311,7 +312,7 @@ class UserPasswordResetView(ViewSet):
                 otps = OTP.objects.filter(user=user, reset=True)
                 max_resend_limit_error = _check_max_reset_limit(otps)
                 if max_resend_limit_error:
-                    return Response(max_resend_limit_error,status=status.HTTP_400_BAD_REQUEST)
+                    return Response(max_resend_limit_error, status=status.HTTP_400_BAD_REQUEST)
                 otp_code = _generate_otp_code()
                 reset_password_otp = OTP.objects.create(user=user, otp_code=otp_code, reset=True)
                 expires_at = reset_password_otp.created_at + timedelta(minutes=1)
@@ -327,7 +328,7 @@ class UserPasswordResetView(ViewSet):
                 _send_notification(message=message)
                 if otps and len(otps) >= 3 and otps.order_by(
                         '-created_at').first().created_at > timezone.now() - timedelta(minutes=1):
-                    otps.exclude(id=reset_password_otp.id).delete()
+                    _sof_delete(otps.exclude(id=reset_password_otp.id))
                 return Response({'result': {"otp_key": reset_password_otp.otp_key}, 'ok': True},
                                 status=status.HTTP_200_OK)
             return Response({'result': '', "error": "User not found", 'ok': False},
@@ -394,7 +395,7 @@ class UserPasswordResetView(ViewSet):
                 user, data=data, partial=True, context={'password': data['new_password']})
             if serializer.is_valid():
                 serializer.save()
-                change.delete()
+                change.deleted()
                 return Response({'result': 'User password updated', 'ok': True}, status=status.HTTP_200_OK)
             else:
                 return Response({'result': '', 'error': serializer.errors, 'ok': False},
