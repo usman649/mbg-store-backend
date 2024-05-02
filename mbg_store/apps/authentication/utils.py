@@ -1,3 +1,4 @@
+import logging
 import re
 import random
 import requests
@@ -32,7 +33,7 @@ def _get_user_by_otp_key(otp_key):
 def _delete_recent_otps(user_id, reset=False):
     from .models import OTP
     recent_otps = OTP.objects.filter(user_id=user_id, reset=reset)
-    recent_otps.delete()
+    _sof_delete(recent_otps)
 
 
 def _generate_otp_code():
@@ -107,3 +108,11 @@ def _validate_user_by_phone_numer(phone_number):
     if user:
         return {'result': "", 'error': "User already exists", "ok": False}
     return None
+
+
+def _sof_delete(objs: list):
+    try:
+        for obj in objs:
+            obj.deleted()
+    except Exception as e:
+        print(str(e))

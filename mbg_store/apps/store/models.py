@@ -213,6 +213,22 @@ class ProductImage(SoftDelete):
         verbose_name_plural = "ProductImages"
 
 
+class ProductCommentAnswer(SoftDelete):
+    comment_answers = models.ForeignKey('ProductComment', on_delete=models.CASCADE, related_name="comment_answers")
+    name = models.CharField(max_length=100, blank=True, null=True)
+    comment = models.TextField(max_length=300, null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.id}"
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        self.name = self.comment_answers.product.store.brand_name
+        super().save(*args, **kwargs)
+
+
 class ProductComment(SoftDelete):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="product_comments")
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="user_comments")
@@ -229,8 +245,15 @@ class ProductComment(SoftDelete):
 
     def deleted(self):
         super().deleted()
-        for comment_image in self.comment_images.filter(deleted_at__isnull=True):
-            comment_image.deleted()
+
+        related_objects = {
+            'comment_images': CommentImage,
+            'comment_answers': ProductCommentAnswer,
+        }
+
+        for related_name, related_model in related_objects.items():
+            related_objects_to_delete = getattr(self, related_name).filter(deleted_at__isnull=True)
+            related_objects_to_delete.update(deleted_at=datetime.now())
 
 
 class CommentImage(SoftDelete):

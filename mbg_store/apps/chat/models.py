@@ -11,7 +11,7 @@ TYPE_SUPPORT = (
 
 class Room(SoftDelete):
     name = models.CharField(max_length=100, default='Room')
-    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='rooms_user')
 
     status = models.BooleanField(default=True)
 
@@ -21,7 +21,7 @@ class Room(SoftDelete):
     def save(self, *args, **kwargs):
         if not self.id:
             super().save(*args, **kwargs)
-            self.name = f"Room ID-{self.id} User full name-{self.user.full_name}"
+            self.name = f"Room ID-{self.id} User id-{self.user.id}"
             self.save(update_fields=['name'])
         else:
             super().save(*args, **kwargs)
