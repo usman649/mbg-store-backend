@@ -86,7 +86,7 @@ class CommentSerializer(serializers.ModelSerializer):
 class CommentAnswerSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductCommentAnswer
-        fields = ['id', 'comment_answers', 'name', 'comment']
+        fields = ['id', 'comment_answers', 'name', 'comment', 'created_at']
 
 
 class StoreSerializer(serializers.ModelSerializer):
