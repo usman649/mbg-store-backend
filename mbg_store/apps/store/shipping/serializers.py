@@ -16,6 +16,8 @@ class ShippingCreateSerializer(serializers.ModelSerializer):
             if main_address:
                 main_address.main_address = False
                 main_address.save(update_fields=['main_address'])
+        elif ShippingAddress.objects.all().count() == 0:
+            validated_data['main_address'] = True
         return super(ShippingCreateSerializer, self).create(validated_data)
 
     def update(self, instance, validated_data):
