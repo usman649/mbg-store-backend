@@ -25,6 +25,12 @@ ORDER_TYPE_CHOICES = (
     ('T', 'TAKE_AWAY')
 )
 
+FLAG_TYPE_CHOICES = (
+    ('new', "Новый"),
+    ('sale', 'Распродажа'),
+    ('free_ship', 'Бесплатная доставка')
+)
+
 
 class Store(SoftDelete):
     legal_name = models.CharField(max_length=100)
@@ -158,6 +164,8 @@ class Product(SoftDelete):
     number_of_sales = models.IntegerField(default=0)
     available = models.PositiveIntegerField(default=0)
     discount = models.IntegerField(default=0)
+
+    flag = models.CharField(max_length=10, choices=FLAG_TYPE_CHOICES, null=True, blank=True)
 
     free_shipping = models.BooleanField(default=False)
     pickup = models.BooleanField(default=False)

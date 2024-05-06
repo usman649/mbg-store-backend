@@ -193,7 +193,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'name', 'amount_type', 'price', 'discount_price', 'discount', 'description',
+        fields = ['id', 'name', 'amount_type', 'price', 'discount_price', 'flag', 'discount', 'description',
                   'available', 'number_of_sales', 'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup',
                   'store', 'images']
 
