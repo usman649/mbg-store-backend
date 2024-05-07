@@ -343,6 +343,13 @@ class ProductViewSet(ViewSet):
                 product.rating_count += 1
                 product.rating = new_rating
                 product.save(update_fields=['rating_count', 'rating'])
+                store = product.store
+                new_rating_store = round(
+                    (store.rating * store.rating_count + rating) / (store.rating_count + 1),
+                    ndigits=1)
+                store.rating_count += 1
+                store.rating = new_rating_store
+                store.save(update_fields=['rating_count', 'rating'])
 
             if files:
                 for file in files:

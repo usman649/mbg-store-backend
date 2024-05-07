@@ -123,7 +123,8 @@ class StoreSerializer(serializers.ModelSerializer):
 class GetStoreSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
-        fields = ['id', 'brand_name', 'logo', 'latitude', 'longitude', 'store_location_name', 'working_time']
+        fields = ['id', 'brand_name', 'logo', 'latitude', 'longitude', 'store_location_name', 'working_time', 'rating',
+                  'rating_count']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -220,10 +221,10 @@ class ProductSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         request = self.context.get('request')
         data = super().to_representation(instance)
-        store = GetStoreSerializer(Store.objects.filter(id=instance.store_id).first()).data
+        store = GetStoreSerializer(Store.objects.filter(id=instance.store_id).first(), context=self.context).data
         data['store'] = store
-        if (request and hasattr(request, 'user') and
-                User.objects.filter(id=request.user.id, featured_products__product_id=instance.id).exists()):
+        if (request and request.user and
+                User.objects.filter(id=request.user.id, featured_products=instance.id).exists()):
             data['featured_product'] = True
         else:
             data['featured_product'] = False
