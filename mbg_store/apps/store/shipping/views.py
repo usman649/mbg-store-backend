@@ -47,24 +47,22 @@ class ShippingAddressViewSet(ViewSet):
         tags=['Shipping']
     )
     def delete(self, request, pk):
-
         deleted_shipping_address = ShippingAddress.objects.filter(user_id=request.user.id)
-        if deleted_shipping_address.count() != 1:
+        if deleted_shipping_address.filter(id=pk, main_address=True) and deleted_shipping_address.count() != 1:
             main = deleted_shipping_address.exclude(id=pk).first()
             main.main_address = True
             main.save(update_fields=['main_address'])
-        else:
-            return Response({'result': '', 'error': 'To delete a primary address, you must enter a new address !'},
-                            status=status.HTTP_400_BAD_REQUEST)
-        if deleted_shipping_address.filter(id=pk).first():
+            deleted_shipping_address.filter(id=pk, main_address=True).delete()
+            return Response(
+                data={'result': 'Shipping Address deleted', 'ok': True}, status=status.HTTP_202_ACCEPTED
+            )
+        if deleted_shipping_address.filter(id=pk) and deleted_shipping_address.count() != 1:
             deleted_shipping_address.filter(id=pk).first().deleted()
             return Response(
                 data={'result': 'Shipping Address deleted', 'ok': True}, status=status.HTTP_202_ACCEPTED
             )
-        return Response(
-            data={'result': '', 'error': 'Shipping Address not fount', 'ok': False},
-            status=status.HTTP_404_NOT_FOUND
-        )
+        return Response({'result': '', 'error': 'To delete a primary address, you must enter a new address !'},
+                        status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
         operation_description="Shipping Address Update",
