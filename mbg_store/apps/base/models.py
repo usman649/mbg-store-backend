@@ -21,6 +21,7 @@ class AboutUs(SoftDelete):
     phone = models.CharField(max_length=15)
     email = models.EmailField()
     address = models.TextField(max_length=100)
+    address_url = models.URLField(default='https://www.google.com/maps')
     telegram = models.CharField(max_length=30)
     facebook = models.CharField(max_length=30)
     instagram = models.CharField(max_length=30)

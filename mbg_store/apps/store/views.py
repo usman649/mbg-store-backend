@@ -137,7 +137,7 @@ class StoreViewSet(ViewSet):
         location_id = request.query_params.get('location_id', None)
         latitude = request.query_params.get('latitude', None)
         longitude = request.query_params.get('longitude', None)
-
+        data = []
         if location_id:
             shipping_address = ShippingAddress.objects.filter(id=location_id).first()
             if not shipping_address:
@@ -147,15 +147,33 @@ class StoreViewSet(ViewSet):
                 distance=(F('latitude') - shipping_address.latitude) ** 2.0 + (
                         F('longitude') - shipping_address.longitude) ** 2.0).order_by(
                 'distance')[:int(size)]
-            return Response({'result': StoreSerializer(nearby_stores, many=True).data, 'ok': True},
+            for store in StoreSerializer(nearby_stores, many=True).data:
+                distance = Store.haversine(store['latitude'], store['longitude'], shipping_address.latitude,
+                                           shipping_address.longitude)
+                store['distance'] = round(distance, 2)
+                if store['free_shipping_distance'] != 0 and store['free_shipping_distance'] >= distance:
+                    store['flag'] = 'free_ship'
+                else:
+                    store['flag'] = None
+                data.append(store)
+            data_sorted_by_distance = sorted(data, key=lambda x: x['distance'])
+            return Response({'result': data_sorted_by_distance, 'ok': True},
                             status=status.HTTP_200_OK)
         if longitude and latitude:
             nearby_stores_ids = Store.objects.annotate(
                 distance=(F('latitude') - float(latitude)) ** 2.0 + (
-                        F('longitude') - float(longitude)) ** 2.0).order_by('-distance')[:int(size)]
-            nearby_stores = Store.objects.filter(id__in=nearby_stores_ids)
-
-            return Response({'result': StoreSerializer(nearby_stores, many=True).data, 'ok': True},
+                        F('longitude') - float(longitude)) ** 2.0).order_by('distance')[:int(size)]
+            nearby_stores = StoreSerializer(nearby_stores_ids, many=True).data
+            for store in nearby_stores:
+                distance = Store.haversine(store['latitude'], store['longitude'], float(latitude), float(longitude))
+                store['distance'] = round(distance, 2)
+                if store['free_shipping_distance'] != 0 and store['free_shipping_distance'] >= distance:
+                    store['flag'] = 'free_ship'
+                else:
+                    store['flag'] = None
+                data.append(store)
+            data_sorted_by_distance = sorted(data, key=lambda x: x['distance'])
+            return Response({'result': data_sorted_by_distance, 'ok': True},
                             status=status.HTTP_200_OK)
 
 

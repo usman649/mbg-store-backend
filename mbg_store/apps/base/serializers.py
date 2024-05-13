@@ -2,6 +2,7 @@ from rest_framework import serializers
 from .models import FAQ, AboutUs, Banner, Partner
 from django.conf import settings
 
+
 class FAQSerializer(serializers.ModelSerializer):
     class Meta:
         model = FAQ
@@ -26,7 +27,7 @@ class AboutUsSerializer(serializers.ModelSerializer):
     class Meta:
         model = AboutUs
         fields = ('id', 'phone', 'email', 'address', 'telegram', 'facebook',
-                  'instagram', 'app_qr_image'
+                  'instagram', 'app_qr_image', 'address_url'
                   )
 
     def __init__(self, *args, **kwargs):
@@ -66,4 +67,3 @@ class PartnerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Partner
         fields = ['partner_name', 'logo']
-
