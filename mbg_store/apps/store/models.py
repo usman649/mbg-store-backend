@@ -39,7 +39,7 @@ class Store(SoftDelete):
     logo = models.ImageField(upload_to="store")
     customers_count = models.IntegerField(default=0)
     around_the_clock = models.BooleanField(default=False)
-
+    free_shipping_distance = models.FloatField(default=0)
     store_location_name = models.CharField(max_length=100, null=True, blank=True)
     latitude = models.FloatField(null=True, blank=True)
     longitude = models.FloatField(null=True, blank=True)
