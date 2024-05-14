@@ -220,7 +220,7 @@ def _validate_otp_code(otp_code: str, otp_key: str, reset=False):
         return {'result': '', 'error': 'otp_code does not match.', 'ok': False}
     if otp.expires_at < timezone.now() - timedelta(minutes=1):
         return {'result': '', 'error': 'otp_code expired', 'ok': False}
-    if otp.request_count > 1:
+    if otp.request_count > 2:
         return {'result': '', 'error': 'otp_code request limit exceeded', 'ok': False}
     return otp
 
