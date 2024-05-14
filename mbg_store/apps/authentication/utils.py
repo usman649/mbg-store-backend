@@ -212,11 +212,10 @@ def _validate_date_otp(data):
 def _validate_otp_code(otp_code: str, otp_key: str, reset=False):
     from .models import OTP
     otp = OTP.objects.filter(otp_key=otp_key, reset=reset).first()
-    if otp:
-        otp.request_count += 1
-        otp.save(update_fields=['request_count'])
     if not otp:
-        return {'result': '', 'error': 'otp_key does not exist.', 'ok': False}
+        return {'result': '', 'error': 'otp_code request limit exceeded', 'ok': False}
+    otp.request_count += 1
+    otp.save(update_fields=['request_count'])
     if otp.otp_code != otp_code:
         return {'result': '', 'error': 'otp_code does not match.', 'ok': False}
     if otp.expires_at < timezone.now() - timedelta(minutes=1):
