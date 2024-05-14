@@ -193,8 +193,9 @@ def _check_otp_not_exper(all_otp, key=None):
     if key is not None:
         if all_otp and all_otp.order_by('-created_at').first().otp_key != key:
             return {'result': '', 'error': 'A verification code has been sent and has not expired', 'ok': False},
-    if all_otp.order_by('-created_at').first().expires_at > timezone.now():
-        return {'result': '', 'error': 'A verification code has been sent and has not expired', 'ok': False},
+    if len(all_otp) != 0:
+        if all_otp.order_by('-created_at').first().expires_at > timezone.now():
+            return {'result': '', 'error': 'A verification code has been sent and has not expired', 'ok': False},
     return None
 
 

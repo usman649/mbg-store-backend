@@ -557,6 +557,8 @@ class UserViewSet(ViewSet):
         data = request.data
         user = User.objects.filter(phone_number=data.get('phone_number', '')).first()
         # assert user is not None, BadRe('')
+        if not user:
+            return Response({'result': '', 'error': 'User does not exist'}, status=status.HTTP_400_BAD_REQUEST)
         all_otp = OTP.objects.filter(user_id=user.id)
         check_error = _check_max_resend_limit(all_otp)
         if isinstance(check_error, dict) and 'error' in check_error:
@@ -564,9 +566,7 @@ class UserViewSet(ViewSet):
         check_error = _check_otp_not_exper(all_otp)
         if check_error:
             return Response(check_error, status=status.HTTP_400_BAD_REQUEST)
-        if not user:
-            return Response({'result': '', 'error': 'User does not exist'}, status=status.HTTP_400_BAD_REQUEST)
-        otp = _generate_otp(user.id, expires_at=1, reset=True)
+        otp = _generate_otp(user.id, reset=True)
         _max_resend_limit_delete(all_otp, new_otp=otp['otp_key'])
         _send_otp(user_id=user.id, expires_at=otp['expires_at'], type=otp['type'], phone_number=user.phone_number,
                   otp_code=otp['otp_code'], otp_key=otp['otp_key'])
