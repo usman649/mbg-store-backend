@@ -6,7 +6,8 @@ from django.db import models
 from ..abstract.SoftDelete_model import SoftDelete
 
 from .shipping.models import ShippingAddress
-from .utels.generate_promo_code import generate_promo_code
+# from .utels.generate_promo_code import generate_promo_code
+from .utils import generate_promo_code
 
 ORDER_STATUS_CHOICES = (
     (0, "Ожидает оплаты"),
@@ -296,7 +297,7 @@ class Order(SoftDelete):
         verbose_name_plural = "Orders"
 
     def calculate_total_price(self, promocode=None):
-        from .utels.check_promocode import price_with_discount_promocode
+        from .utils import price_with_discount_promocode
         order_items = OrderItem.objects.filter(order=self)
 
         total_sum = sum(item.quantity * item.product.discount_price for item in order_items)

@@ -1,8 +1,18 @@
-from ..models import PromoCode
+import random
+import string
 import datetime
 
 
+def generate_promo_code(length=10):
+    prefix = random.choice(string.ascii_uppercase) + random.choice(string.digits)
+    characters = string.ascii_uppercase + string.digits
+    suffix = ''.join(random.choice(characters) for i in range(length - 2))
+    promo_code = prefix + suffix
+    return promo_code
+
+
 def price_with_discount_promocode(promocode, price=0):
+    from .models import PromoCode
     promo_code = PromoCode.objects.filter(promocode=promocode, active=True).first()
     if promo_code is None:
         return {'response': f"Invalid {promocode} promo code", 'ok': False}
