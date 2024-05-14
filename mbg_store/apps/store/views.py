@@ -25,7 +25,7 @@ from .serializers import (
     PromoCodeSerializer, StoreRetrieveSerializer,
 )
 from .shipping.models import ShippingAddress
-from .utels.check_promocode import price_with_discount_promocode
+from .utils import price_with_discount_promocode
 
 
 class CategoryViewSet(viewsets.ViewSet):
