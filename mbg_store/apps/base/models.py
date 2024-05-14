@@ -8,7 +8,6 @@ class FAQ(SoftDelete):
     answer = models.TextField(max_length=600)
     is_active = models.BooleanField(default=False)
 
-
     class Meta:
         verbose_name = 'Frequently Asked Question'
         verbose_name_plural = 'Frequently Asked Questions'
