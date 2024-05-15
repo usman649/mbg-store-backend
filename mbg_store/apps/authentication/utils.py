@@ -10,6 +10,8 @@ from utils.generate_otp import generate_otp_code
 from utils.send_notifications import send_notification
 from django.contrib.auth.hashers import check_password
 
+from mbg_store.apps.authentication.models import OTP
+
 
 def validate_uz_number(value):
     if re.match('^\+998\d{9}$', value):
@@ -182,10 +184,11 @@ def _max_resend_limit_delete(all_otp, new_otp: str):
 
 
 def _get_user_otp_key(otp_key: str):
-    from .models import User
-    user = User.objects.filter(otp__otp_key=otp_key).first()
+    # from .models import User
+    user = OTP.objects.filter(otp_key=otp_key).first()
     if user:
-        return user
+        # user = User.objects.filter(otp__otp_key=otp_key, otp__deleted_at=None, ).first()
+        return user.user
     return {'result': "", 'error': "User does not exist", 'ok': False}
 
 
@@ -229,6 +232,8 @@ def _validate_otp_key_resend(otp_key):
     user = _get_user_otp_key(otp_key)
     if isinstance(user, dict):
         return user
+    # if user.is_verified:
+    #     return {'result': '', 'error': 'otp key is already verified', 'ok': False}
     all_otp = user.otp_set.all()
     check_error = _check_max_resend_limit(all_otp)
     if check_error:

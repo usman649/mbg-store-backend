@@ -147,7 +147,7 @@ class StoreViewSet(ViewSet):
                 distance=(F('latitude') - shipping_address.latitude) ** 2.0 + (
                         F('longitude') - shipping_address.longitude) ** 2.0).order_by(
                 'distance')[:int(size)]
-            for store in StoreSerializer(nearby_stores, many=True).data:
+            for store in StoreSerializer(nearby_stores, many=True, context={"request": request}).data:
                 distance = Store.haversine(store['latitude'], store['longitude'], shipping_address.latitude,
                                            shipping_address.longitude)
                 store['distance'] = round(distance, 2)
@@ -163,7 +163,7 @@ class StoreViewSet(ViewSet):
             nearby_stores_ids = Store.objects.annotate(
                 distance=(F('latitude') - float(latitude)) ** 2.0 + (
                         F('longitude') - float(longitude)) ** 2.0).order_by('distance')[:int(size)]
-            nearby_stores = StoreSerializer(nearby_stores_ids, many=True).data
+            nearby_stores = StoreSerializer(nearby_stores_ids, many=True, context={"request": request}).data
             for store in nearby_stores:
                 distance = Store.haversine(store['latitude'], store['longitude'], float(latitude), float(longitude))
                 store['distance'] = round(distance, 2)
