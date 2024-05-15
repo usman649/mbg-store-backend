@@ -10,7 +10,6 @@ from utils.generate_otp import generate_otp_code
 from utils.send_notifications import send_notification
 from django.contrib.auth.hashers import check_password
 
-from mbg_store.apps.authentication.models import OTP
 
 
 def validate_uz_number(value):
@@ -184,7 +183,7 @@ def _max_resend_limit_delete(all_otp, new_otp: str):
 
 
 def _get_user_otp_key(otp_key: str):
-    # from .models import User
+    from .models import OTP
     user = OTP.objects.filter(otp_key=otp_key).first()
     if user:
         # user = User.objects.filter(otp__otp_key=otp_key, otp__deleted_at=None, ).first()
