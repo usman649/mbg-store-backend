@@ -712,11 +712,12 @@ class OtpViewSet(ViewSet):
     def resend(self, request):
         otp_key = request.data.get('otp_key')
         if not otp_key:
-            return Response({'error': 'OTP key is missing'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'result': '', 'error': 'OTP key is missing', 'ok': True},
+                            status=status.HTTP_400_BAD_REQUEST)
         check_error = _validate_otp_key_resend(otp_key)
         if isinstance(check_error, dict):
             return Response(check_error, status=status.HTTP_400_BAD_REQUEST)
-        return Response({'result': {"otp_key": check_error, 'ok': True}}, status=status.HTTP_200_OK)
+        return Response({'result': {"otp_key": check_error}, 'ok': True}, status=status.HTTP_200_OK)
 
 
 class TokenRefreshView(TokenRefreshView):

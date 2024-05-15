@@ -1,12 +1,10 @@
 from datetime import datetime
-from math import radians, cos, sin, sqrt, atan2
 
 from apps.authentication.models import User
 from django.db import models
 from ..abstract.SoftDelete_model import SoftDelete
-
+from .utils import haversine
 from .shipping.models import ShippingAddress
-# from .utels.generate_promo_code import generate_promo_code
 from .utils import generate_promo_code
 
 ORDER_STATUS_CHOICES = (
@@ -35,16 +33,16 @@ FLAG_TYPE_CHOICES = (
 
 class Store(SoftDelete):
     legal_name = models.CharField(max_length=100)
-    brand_name = models.CharField(max_length=100, null=True, blank=True)
+    brand_name = models.CharField(max_length=100)
     description = models.CharField(max_length=500)
     logo = models.ImageField(upload_to="store")
     customers_count = models.IntegerField(default=0)
     around_the_clock = models.BooleanField(default=False)
     free_shipping_distance = models.FloatField(default=0)
-    store_location_name = models.CharField(max_length=100, null=True, blank=True)
-    latitude = models.FloatField(null=True, blank=True)
-    longitude = models.FloatField(null=True, blank=True)
-    working_time = models.CharField(max_length=250, null=True, blank=True)
+    store_location_name = models.CharField(max_length=100)
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+    working_time = models.CharField(max_length=250)
     rating = models.FloatField(default=5)
     rating_count = models.IntegerField(default=1)
     view_count = models.IntegerField(default=0)
@@ -61,15 +59,15 @@ class Store(SoftDelete):
         verbose_name = "Store"
         verbose_name_plural = "Stores"
 
-    @staticmethod
-    def haversine(lat1, lon1, lat2, lon2):
-        R = 6371.0  # Yer radiusi (kilometrlar)
-        dlat = radians(lat2 - lat1)
-        dlon = radians(lon2 - lon1)
-        a = sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlon / 2) ** 2
-        c = 2 * atan2(sqrt(a), sqrt(1 - a))
-        distance = R * c
-        return distance
+    # @staticmethod
+    # def haversine(lat1, lon1, lat2, lon2):
+    #     R = 6371.0  # Yer radiusi (kilometrlar)
+    #     dlat = radians(lat2 - lat1)
+    #     dlon = radians(lon2 - lon1)
+    #     a = sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlon / 2) ** 2
+    #     c = 2 * atan2(sqrt(a), sqrt(1 - a))
+    #     distance = R * c
+    #     return distance
 
     @staticmethod
     def find_nearby_stores(latitude, longitude, radius_km=2):
@@ -78,7 +76,7 @@ class Store(SoftDelete):
             longitude = float(longitude)
             nearby_stores = []
             for store in Store.objects.all():
-                distance = Store.haversine(latitude, longitude, store.latitude, store.longitude)
+                distance = haversine(latitude, longitude, store.latitude, store.longitude)
                 if distance <= radius_km:
                     store.distance = distance
                     nearby_stores.append(store)
@@ -98,8 +96,8 @@ class Store(SoftDelete):
 
 class Category(SoftDelete):
     name = models.CharField(max_length=100)
-    icone = models.ImageField(upload_to="icone", null=True, blank=True)
-    image = models.ImageField(upload_to="image", null=True, blank=True)
+    icon = models.ImageField(upload_to="icon")
+    image = models.ImageField(upload_to="image")
 
     is_popular = models.BooleanField(default=False)
 
@@ -154,8 +152,7 @@ class BasicProduct(SoftDelete):
 class Product(SoftDelete):
     store = models.ForeignKey(Store, on_delete=models.CASCADE)
     category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="products_categories")
-    product = models.ForeignKey(BasicProduct, on_delete=models.CASCADE, related_name="basic_products", null=True,
-                                blank=True)
+    product = models.ForeignKey(BasicProduct, on_delete=models.CASCADE, related_name="basic_products")
     name = models.CharField(max_length=150)
     price = models.FloatField(default=0)
     amount_type = models.CharField(max_length=100)

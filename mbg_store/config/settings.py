@@ -105,7 +105,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'mbgstore',
+        'NAME': 'mbg_store',
         'USER': 'doadmin',
         'PASSWORD': 'AVNS_R19n7uUKv-zAGGs7nXN',
         'HOST': 'dev-do-user-11936477-0.c.db.ondigitalocean.com',
