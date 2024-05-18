@@ -7,6 +7,9 @@ from ..abstract.DeletedAtFilter_admins import CustomModelAdmin
 @admin.register(Store)
 class StoreAdmin(CustomModelAdmin):
     list_display = ('id', 'legal_name', 'brand_name', 'customers_count', 'rating', 'view_count', 'deleted_at')
+    list_display_links = ('id', 'legal_name', 'brand_name')
+    list_filter = ('around_the_clock', 'rating')
+    search_fields = ('id', 'legal_name', 'brand_name')
 
 
 class ProductImageAdmin(admin.TabularInline):
@@ -18,6 +21,9 @@ class ProductImageAdmin(admin.TabularInline):
 @admin.register(BasicProduct)
 class BasicProductAdmin(CustomModelAdmin):
     list_display = ('id', 'name', 'category', 'is_verified', 'deleted_at')
+    list_display_links = ('id', 'name')
+    list_filter = ('category', 'is_verified')
+    search_fields = ('name', 'id')
     inlines = [ProductImageAdmin]
 
     def save_model(self, request, obj, form, change):
@@ -44,11 +50,14 @@ class BasicProductAdmin(CustomModelAdmin):
 @admin.register(Product)
 class ProductAdmin(CustomModelAdmin):
     list_display = (
-        'id', 'name', 'store', 'price', 'discount_price', 'available', 'rating', 'view_count', 'is_active',
+        'id', 'name', 'store', 'category', 'price', 'discount_price', 'available', 'rating', 'view_count', 'is_active',
         "deleted_at")
     exclude = (
         'name', 'name_uz', 'name_ru', 'description', 'description_uz', 'description_ru', 'category', 'amount_type',
         'amount_type_uz', 'amount_type_ru', "deleted_at")
+    list_display_links = ('id', 'name', 'store')
+    search_fields = ('id', 'name', 'store__legal_name')
+    list_filter = ('category', 'is_active')
 
     def save_model(self, request, obj, form, change):
         basic_product = BasicProduct.objects.get(id=obj.product_id)
@@ -67,24 +76,41 @@ class ProductAdmin(CustomModelAdmin):
         super().save_model(request, obj, form, change)
 
 
+class OrderItemAdmin(admin.TabularInline):
+    exclude = ('deleted_at',)
+    model = OrderItem
+    extra = 1
+
+
 @admin.register(Order)
 class OrderAdmin(CustomModelAdmin):
-    list_display = ('id', 'user', 'type', 'total_price', 'status', "deleted_at")
+    list_display = ('id', 'full_name', 'phone_number', 'type', 'total_price', 'status', "deleted_at")
+    list_display_links = ('id', 'full_name', 'phone_number')
+    list_filter = ('type',)
+    search_fields = ('id', 'full_name', 'phone_number')
+    inlines = [OrderItemAdmin]
 
 
 @admin.register(OrderItem)
 class OrderItemAdmin(CustomModelAdmin):
     list_display = ('id', 'order', 'product', 'quantity', "deleted_at")
+    list_display_links = ('id', 'order', 'product')
+    search_fields = ('id', 'order__type', 'product__name')
 
 
 @admin.register(Category)
 class CategoryAdmin(CustomModelAdmin):
     list_display = ('id', 'name', "deleted_at")
+    list_display_links = ('id', 'name')
+    search_fields = ('id', 'name')
 
 
 @admin.register(PromoCode)
 class PromoCode(CustomModelAdmin):
     list_display = ('id', 'promocode', 'discount', 'start_date', 'end_date', 'active', 'deleted_at')
+    list_display_links = ('id', 'promocode',)
+    search_fields = ('id', 'promocode')
+    list_filter = ('active', 'start_date', 'end_date')
 
 
 class ProductCommentAnswerAdmin(admin.TabularInline):
@@ -95,10 +121,16 @@ class ProductCommentAnswerAdmin(admin.TabularInline):
 
 @admin.register(ProductComment)
 class ProductComment(CustomModelAdmin):
-    list_display = ('id', 'product', 'rating', 'comment', "deleted_at")
+    list_display = ('id', 'product', 'name', 'comment', 'rating', "deleted_at")
+    list_display_links = ('id', 'product', 'name')
+    list_filter = ('rating',)
+    search_fields = ('id', 'name', 'comment')
     inlines = [ProductCommentAnswerAdmin]
 
 
 @admin.register(CommentImage)
 class ProductComment(CustomModelAdmin):
-    list_display = ('id', 'comment', 'image', 'deleted_at')
+    list_display = ('id', 'comment', 'deleted_at')
+    list_display_links = ('id', 'comment')
+    search_fields = ('id', 'comment__name', 'comment__comment')
+    list_filter = ('comment__is_active',)

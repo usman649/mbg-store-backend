@@ -7,3 +7,4 @@ from ...abstract.DeletedAtFilter_admins import CustomModelAdmin
 class ShippingAddressAdmin(CustomModelAdmin):
     list_display = ('id', 'address_name', 'address', 'main_address', 'deleted_at')
     list_display_links = ('id', 'address_name')
+    search_fields = ('id', 'address_name', 'address')
