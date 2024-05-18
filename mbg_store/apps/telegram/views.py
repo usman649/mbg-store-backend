@@ -27,9 +27,8 @@ class TelegramUserViewSet(ViewSet):
             else:
                 return Response({'result': TelegramUserSerializer(user).data, 'user': True, 'ok': True},
                                 status=status.HTTP_200_OK)
-        else:
-            return Response({'error': "Telegram ID not found or not telegram_id", 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+        return Response({'error': "Telegram ID not found or not telegram_id", 'ok': False},
+                        status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
         request_body=TelegramUserSerializer(),
@@ -44,15 +43,12 @@ class TelegramUserViewSet(ViewSet):
             if serializer.is_valid():
                 serializer.save()
                 return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
-            else:
-                return Response({'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
-        else:
-            serializer = TelegramUserSerializer(user, data=data, partial=True)
-            if serializer.is_valid():
-                serializer.save()
-                return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
-            else:
-                return Response({'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+        serializer = TelegramUserSerializer(user, data=data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
+        return Response({'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
         responses={200: openapi.Response(description="Successful response", schema=openapi.Schema(
