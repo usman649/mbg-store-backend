@@ -9,4 +9,4 @@ class CustomJWTAuthentication(JWTAuthentication):
 
     def get_user(self, validated_token):
         user_id = validated_token['user_id']
-        return User.objects.get(id=user_id)
+        return User.objects.filter(id=user_id).first()
