@@ -2,9 +2,6 @@ from django.db import models
 from ..abstract.SoftDelete_model import SoftDelete
 
 
-# Create your models here.
-
-
 class TelegramUser(SoftDelete):
     telegram_id = models.CharField(max_length=30, unique=True)
     full_name = models.CharField(max_length=100, null=True, blank=True)
