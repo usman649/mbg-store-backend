@@ -11,7 +11,6 @@ from utils.send_notifications import send_notification
 from django.contrib.auth.hashers import check_password
 
 
-
 def validate_uz_number(value):
     if re.match('^\+998\d{9}$', value):
         return value
@@ -172,7 +171,8 @@ def _check_max_resend_limit(all_otp):
         return (
             {'result': '',
              'error': f'Maximum resend limit exceeded for the last '
-                      f'{latest_otp.created_at + timedelta(hours=12)} hours', 'ok': False})
+                      f'{latest_otp.created_at + timedelta(hours=12)} hours',
+             'new_otp_time': f'{latest_otp.created_at + timedelta(hours=12)}', 'ok': False})
     return None
 
 
