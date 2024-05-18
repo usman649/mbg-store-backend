@@ -76,12 +76,19 @@ class ProductAdmin(CustomModelAdmin):
         super().save_model(request, obj, form, change)
 
 
+class OrderItemAdmin(admin.TabularInline):
+    exclude = ('deleted_at',)
+    model = OrderItem
+    extra = 1
+
+
 @admin.register(Order)
 class OrderAdmin(CustomModelAdmin):
     list_display = ('id', 'full_name', 'phone_number', 'type', 'total_price', 'status', "deleted_at")
     list_display_links = ('id', 'full_name', 'phone_number')
     list_filter = ('type',)
     search_fields = ('id', 'full_name', 'phone_number')
+    inlines = [OrderItemAdmin]
 
 
 @admin.register(OrderItem)
@@ -104,7 +111,6 @@ class PromoCode(CustomModelAdmin):
     list_display_links = ('id', 'promocode',)
     search_fields = ('id', 'promocode')
     list_filter = ('active', 'start_date', 'end_date')
-
 
 
 class ProductCommentAnswerAdmin(admin.TabularInline):

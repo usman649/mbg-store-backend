@@ -7,8 +7,8 @@ from ..abstract.DeletedAtFilter_admins import CustomModelAdmin
 
 @admin.register(FAQ)
 class FAQAdmin(CustomModelAdmin):
-    list_display = ('id', 'deleted_at', 'is_active')
-    list_display_links = ('id', 'deleted_at')
+    list_display = ('id', 'question', 'is_active', 'deleted_at')
+    list_display_links = ('id', 'question')
     list_filter = ('is_active',)
 
 
