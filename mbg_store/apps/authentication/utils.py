@@ -167,7 +167,7 @@ def _send_otp(user_id: int, expires_at, phone_number, otp_code: int, otp_key: st
 
 def _check_max_resend_limit(all_otp):
     latest_otp = all_otp.order_by('-created_at').first()
-    if len(all_otp) >= 3 and latest_otp.created_at > timezone.now() - timedelta(minutes=1):
+    if len(all_otp) >= 3 and latest_otp.created_at > timezone.now() - timedelta(hours=12):
         return (
             {'result': '',
              'error': f'Maximum resend limit exceeded for the last '
@@ -178,7 +178,7 @@ def _check_max_resend_limit(all_otp):
 
 def _max_resend_limit_delete(all_otp, new_otp: str):
     latest_otp = all_otp.order_by('-created_at').exclude(otp_key=new_otp).first()
-    if latest_otp and latest_otp.created_at < timezone.now() - timedelta(minutes=1) and len(all_otp) >= 3:
+    if latest_otp and latest_otp.created_at < timezone.now() - timedelta(hours=12) and len(all_otp) >= 3:
         _sof_delete(all_otp.exclude(otp_key=new_otp))
 
 
