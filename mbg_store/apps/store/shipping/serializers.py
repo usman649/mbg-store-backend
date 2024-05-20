@@ -9,14 +9,14 @@ class ShippingCreateSerializer(serializers.ModelSerializer):
                   'floor', 'apartment', 'latitude', 'longitude', 'main_address')
 
     def create(self, validated_data):
+        request = self.context.get('request')
         if validated_data['main_address']:
-            request = self.context.get('request')
             main_address = ShippingAddress.objects.filter(user_id=request.user.id,
                                                           main_address=True).first()
             if main_address:
                 main_address.main_address = False
                 main_address.save(update_fields=['main_address'])
-        elif ShippingAddress.objects.all().count() == 0:
+        elif ShippingAddress.objects.filter(user_id=request.user.id).count() == 0:
             validated_data['main_address'] = True
         return super(ShippingCreateSerializer, self).create(validated_data)
 
