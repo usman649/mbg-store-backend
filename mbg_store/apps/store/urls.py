@@ -18,6 +18,7 @@ urlpatterns = [
     path('store/products/feature/', ProductViewSet.as_view({'post': 'featured_add_or_update'})),
     path('store/products/feature-list/', ProductViewSet.as_view({'get': 'get_featured_products'})),
     path('store/products/check/', ProductViewSet.as_view({'post': 'check_products_availability'})),
+    path('store/products/most-viewed/', ProductViewSet.as_view({'get': 'most_viewed_products'})),
 
     path('store/products/filter/', ProductViewSet.as_view({'post': 'filter_'}), name='product-filter-list'),
     path('store/products/chace_name/', ProductViewSet.as_view({'get': "filter_products_name"})),

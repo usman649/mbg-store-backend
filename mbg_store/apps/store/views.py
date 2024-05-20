@@ -149,7 +149,7 @@ class StoreViewSet(ViewSet):
                 'distance')[:int(size)]
             for store in StoreSerializer(nearby_stores, many=True, context={"request": request}).data:
                 distance = haversine(store['latitude'], store['longitude'], shipping_address.latitude,
-                                           shipping_address.longitude)
+                                     shipping_address.longitude)
                 store['distance'] = round(distance, 2)
                 if store['free_shipping_distance'] != 0 and store['free_shipping_distance'] >= distance:
                     store['flag'] = 'free_ship'
@@ -582,6 +582,22 @@ class ProductViewSet(ViewSet):
 
             return Response({'result': StoreSerializer(nearby_stores, many=True).data, 'ok': True},
                             status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        tags=['Product']
+    )
+    def most_viewed_products(self, request):
+        products = Product.objects.filter(is_active=True).order_by('-view_count')
+        serializer = ProductSerializer(products, context={'request': request}, many=True)
+        result = []
+        for product in serializer.data:
+            if product.get('name') not in result:
+                result.append(product.get('name'))
+            if len(result) == 5:
+                break
+        return Response(
+            data={'result': result, 'ok': True}, status=status.HTTP_200_OK
+        )
 
 
 class CheckPromoCodeView(ViewSet):
