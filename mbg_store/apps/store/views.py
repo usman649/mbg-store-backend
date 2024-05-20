@@ -25,7 +25,7 @@ from .serializers import (
     PromoCodeSerializer, StoreRetrieveSerializer,
 )
 from .shipping.models import ShippingAddress
-from .utils import price_with_discount_promocode
+from .utils import price_with_discount_promocode, haversine
 
 
 class CategoryViewSet(viewsets.ViewSet):
@@ -148,7 +148,7 @@ class StoreViewSet(ViewSet):
                         F('longitude') - shipping_address.longitude) ** 2.0).order_by(
                 'distance')[:int(size)]
             for store in StoreSerializer(nearby_stores, many=True, context={"request": request}).data:
-                distance = Store.haversine(store['latitude'], store['longitude'], shipping_address.latitude,
+                distance = haversine(store['latitude'], store['longitude'], shipping_address.latitude,
                                            shipping_address.longitude)
                 store['distance'] = round(distance, 2)
                 if store['free_shipping_distance'] != 0 and store['free_shipping_distance'] >= distance:
@@ -165,7 +165,7 @@ class StoreViewSet(ViewSet):
                         F('longitude') - float(longitude)) ** 2.0).order_by('distance')[:int(size)]
             nearby_stores = StoreSerializer(nearby_stores_ids, many=True, context={"request": request}).data
             for store in nearby_stores:
-                distance = Store.haversine(store['latitude'], store['longitude'], float(latitude), float(longitude))
+                distance = haversine(store['latitude'], store['longitude'], float(latitude), float(longitude))
                 store['distance'] = round(distance, 2)
                 if store['free_shipping_distance'] != 0 and store['free_shipping_distance'] >= distance:
                     store['flag'] = 'free_ship'
