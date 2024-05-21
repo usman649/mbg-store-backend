@@ -78,7 +78,5 @@ class ShippingAddressViewSet(ViewSet):
             if serializer.is_valid():
                 serializer.save()
                 return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
-            else:
-                return Response({'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
-        else:
-            return Response({'error': 'Shipping Address not found', 'ok': False}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'error': serializer.errors, 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'error': 'Shipping Address not found', 'ok': False}, status=status.HTTP_404_NOT_FOUND)
