@@ -281,6 +281,7 @@ class ProductViewSet(ViewSet):
         product = Product.objects.filter(pk=pk).first()
         serializer = ProductDetailSerializer(product, context={"request": request})
         product.view_count += 1
+        product.product.view_count += 1
         product.save(update_fields=['view_count'])
 
         return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
