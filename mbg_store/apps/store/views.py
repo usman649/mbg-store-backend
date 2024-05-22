@@ -25,14 +25,14 @@ from .serializers import (
     PromoCodeSerializer, StoreRetrieveSerializer,
 )
 from .shipping.models import ShippingAddress
-from .utils import price_with_discount_promocode, haversine
+from .utils import price_with_discount_promocode, haversine, find_nearby_stores
 
 
 class CategoryViewSet(viewsets.ViewSet):
 
     @swagger_auto_schema(
         manual_parameters=[
-            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
             openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
         ],
         responses={200: CategorySerializer(many=True)},
@@ -40,26 +40,12 @@ class CategoryViewSet(viewsets.ViewSet):
     )
     def get_all_categories(self, request):
         query = request.GET.get('q')
-        size = request.GET.get('size')
-        if size is not None:
-            try:
-                size = int(size)
-                if size <= 0:
-                    return Response({'result': '', 'error': 'Size should be greater than 0', 'ok': False},
-                                    status=status.HTTP_400_BAD_REQUEST)
-            except ValueError:
-                return Response({'result': '', 'error': 'Size should be an integer', 'ok': False},
-                                status=status.HTTP_400_BAD_REQUEST)
+        size = request.GET.get('size', None)
+        size = int(size) if size and size.isdigit() and int(size) > 0 else None
         if query == 'popular':
-            if size is not None:
-                categories = Category.objects.filter(is_popular=True)[:int(size)]
-            else:
-                categories = Category.objects.filter(is_popular=False)
+            categories = Category.objects.filter(is_popular=True)[:size]
         else:
-            if size is not None:
-                categories = Category.objects.all()[:int(size)]
-            else:
-                categories = Category.objects.all()
+            categories = Category.objects.all()[:size]
         serializer = CategorySerializer(categories, many=True, context={'request': request})
         return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
@@ -264,7 +250,7 @@ class ProductViewSet(ViewSet):
         latitude = serializer.validated_data.get('latitude', None)
         distance = serializer.validated_data.get('distance', 2)
         if longitude and latitude and distance:
-            nearby_stores_ids = Store.find_nearby_stores(latitude, longitude, distance)
+            nearby_stores_ids = find_nearby_stores(latitude, longitude, distance)
             # TODO:
             # if nearby_stores_ids is None:
             #     return Response({'result': {'content': []}, 'ok': True}, status=status.HTTP_200_OK)

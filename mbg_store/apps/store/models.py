@@ -1,11 +1,11 @@
 from datetime import datetime
 
 from apps.authentication.models import User
+
 from django.db import models
-from ..abstract.SoftDelete_model import SoftDelete
-from .utils import haversine
 from .shipping.models import ShippingAddress
 from .utils import generate_promo_code
+from ..abstract.SoftDelete_model import SoftDelete
 
 ORDER_STATUS_CHOICES = (
     (0, "Ожидает оплаты"),
@@ -58,35 +58,6 @@ class Store(SoftDelete):
     class Meta:
         verbose_name = "Store"
         verbose_name_plural = "Stores"
-
-    # @staticmethod
-    # def haversine(lat1, lon1, lat2, lon2):
-    #     R = 6371.0  # Yer radiusi (kilometrlar)
-    #     dlat = radians(lat2 - lat1)
-    #     dlon = radians(lon2 - lon1)
-    #     a = sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlon / 2) ** 2
-    #     c = 2 * atan2(sqrt(a), sqrt(1 - a))
-    #     distance = R * c
-    #     return distance
-
-    @staticmethod
-    def find_nearby_stores(latitude, longitude, radius_km=2):
-        if latitude is not None and longitude is not None:
-            latitude = float(latitude)
-            longitude = float(longitude)
-            nearby_stores = []
-            for store in Store.objects.all():
-                distance = haversine(latitude, longitude, store.latitude, store.longitude)
-                if distance <= radius_km:
-                    store.distance = distance
-                    nearby_stores.append(store)
-
-            # Masofaga qarab saralash
-            nearby_stores.sort(key=lambda x: x.distance)
-
-            # eng yaqin 5 do'konni olish
-            nearby_stores = nearby_stores[:5]
-            return nearby_stores
 
     def deleted(self):
         super().deleted()
