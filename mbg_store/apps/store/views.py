@@ -26,7 +26,8 @@ from .serializers import (
     ProductMustViewSerializer
 )
 from .shipping.models import ShippingAddress
-from .utils import price_with_discount_promocode, haversine, find_nearby_stores
+from .utils import price_with_discount_promocode, haversine, find_nearby_stores, check_product_by_quantity, \
+    product_ordering
 
 
 class CategoryViewSet(viewsets.ViewSet):
@@ -602,46 +603,44 @@ class OrderViewSet(ViewSet):
             return Response({'result': '', "error": serializer_data.errors, 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
         serializer_data.validated_data['user'] = user.id
+        promocode = serializer_data.validated_data.get('promocode' or None)
         serializer = OrderSerializer(data=serializer_data.validated_data)
-        if serializer.is_valid():
-            serializer.validated_data['sale_price'] = 0
-            product_lst = []
-            order_items = []
-            products_to_update = []
-            for product_data in serializer_data.validated_data['products']:
-                product_id = product_data.get('product')
-                quantity = product_data.get('quantity', 0)
-                product = Product.objects.filter(id=product_id, available__gte=quantity).first()
-                if product:
-                    product_lst.append(product)
-                    products_to_update.append((product, quantity))
-                    order_items.append(OrderItem(product=product, quantity=quantity, price=product.price,
-                                                 discount_price=product.discount_price))
-
-                    serializer.validated_data['sale_price'] += (product.price - product.discount_price) * quantity
-
-            if len(product_lst) != len(serializer_data.validated_data['products']):
-                return Response(
-                    {'result': '',
-                     "error": 'The product quantity is less than the requested quantity or '
-                              'the product is not available.',
-                     'ok': False}, status=status.HTTP_400_BAD_REQUEST)
-
-            order = serializer.save()
-            for order_item in order_items:
-                order_item.order_id = order.id
-            OrderItem.objects.bulk_create(order_items)
-
-            for product, quantity in products_to_update:
-                product.number_of_sales += quantity
-                product.available -= quantity
-                product.save(update_fields=['available', 'number_of_sales'])
-            order.calculate_total_price(promocode=serializer_data.validated_data.get('promocode' or None))
-
-            return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
-
-        return Response({'result': '', 'error': serializer.errors, 'ok': False},
-                        status=status.HTTP_400_BAD_REQUEST)
+        if not serializer.is_valid():
+            return Response({'result': '', "error": serializer_data.errors, 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if check_product_by_quantity(serializer_data.validated_data['products']) is False:
+            return Response({'result': '',
+                             "error": 'The product quantity is less than the requested quantity or '
+                                      'the product is not available.', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+        order = serializer.save()
+        order_items = []
+        total_price = 0
+        sale_price = 0
+        for product in serializer_data.validated_data['products']:
+            product_ordering_error = product_ordering(product.get('product'), product.get('quantity'))
+            if isinstance(product_ordering_error, dict) and 'error' in product_ordering_error:
+                return Response({'result': '', 'error': product_ordering_error['error'], 'ok': False},
+                                status=status.HTTP_400_BAD_REQUEST)
+            order_items.append(OrderItem(order=order, product_id=product_ordering_error['product_id'],
+                                         price=product_ordering_error['price'],
+                                         discount_price=product_ordering_error['discount_price'],
+                                         quantity=product.get('quantity')))
+            sale_price += product_ordering_error['sale_price']
+            total_price += product_ordering_error['total_price']
+        OrderItem.objects.bulk_create(order_items)
+        if promocode:
+            promo_code_and_prise = price_with_discount_promocode(promocode, total_price)
+            if promo_code_and_prise['ok']:
+                order.total_price = promo_code_and_prise['response']
+                order.promo_code = promo_code_and_prise['data']
+                order.sale_price = sale_price
+                order.sale_price_promo_code = total_price - promo_code_and_prise['response']
+                order.save(update_fields=['total_price', 'sale_price', 'promo_code', 'sale_price_promo_code'])
+                return Response({'result': serializer.data, 'ok': True, }, status=status.HTTP_201_CREATED)
+        order.total_price = total_price
+        order.sale_price = sale_price
+        order.save(update_fields=['total_price', 'sale_price'])
+        return Response({'result': serializer.data, 'ok': True, }, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
         request_body=openapi.Schema(

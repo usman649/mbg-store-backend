@@ -155,12 +155,6 @@ class Product(SoftDelete):
             self.discount_price = self.price
         super().save(*args, **kwargs)
 
-    @property
-    def price_with_discount(self):
-        if self.discount > 0:
-            return self.price - self.price * self.discount / 100
-        return self.price
-
     class Meta:
         verbose_name = "Product"
         verbose_name_plural = "Products"
@@ -263,25 +257,6 @@ class Order(SoftDelete):
     class Meta:
         verbose_name = "Order"
         verbose_name_plural = "Orders"
-
-    def calculate_total_price(self, promocode=None):
-        from .utils import price_with_discount_promocode
-        order_items = OrderItem.objects.filter(order=self)
-
-        total_sum = sum(item.quantity * item.product.discount_price for item in order_items)
-        if promocode:
-            total_price = price_with_discount_promocode(promocode, total_sum)
-            if total_price.get('ok'):
-                self.total_price = total_price.get('response')
-                self.promo_code_id = total_price.get('data').id
-            else:
-                self.total_price = total_sum
-        else:
-            self.total_price = total_sum
-        self.sale_price_promo_code = total_sum - self.total_price
-        self.save()
-
-        return self.total_price
 
     def deleted(self):
         super().deleted()

@@ -63,3 +63,55 @@ def find_nearby_stores(latitude, longitude, radius_km=2):
         # eng yaqin 5 do'konni olish
         nearby_stores = nearby_stores[:5]
         return nearby_stores
+
+
+def check_product_quantity(product, quantity):
+    """
+    :param product:
+    :param quantity:
+    :return: True or False
+    Check whether the product is available in the requested quantity
+    """
+    from .models import Product
+    return Product.objects.filter(id=product, available__gte=quantity, is_active=True).exists()
+
+
+def check_product_by_quantity(products: list):
+    """
+    :param products:
+    :return: True or False
+    Check whether the product is available in the requested quantity
+    """
+    for product in products:
+        product_id = product.get('product')
+        quantity = product.get('quantity', 0)
+        if product_id is None or quantity == 0:
+            return False
+        if check_product_quantity(product_id, quantity) is False:
+            return False
+    return True
+
+
+def product_ordering(product_id: int, quantity: int):
+    """
+    :param product_id:
+    :param quantity:
+    :return: {"product_id":int,  "sale_price":int ,"total_price":int}
+    subtracts the quantity from the product available and calculates the total price and sale price of the product
+    """
+    from .models import Product
+
+    product = Product.objects.filter(id=product_id, is_active=True).first()
+
+    if product is None:
+        return {'error': "Product not found or is not active"}
+
+    if product.available < quantity:
+        return {'error': "Insufficient product quantity available"}
+    product.available -= quantity
+    product.save(update_fields=['available'])
+
+    total_price = product.discount_price * quantity
+    sale_price = (product.price - product.discount_price) * quantity
+    return {'product_id': product_id, 'sale_price': sale_price, 'total_price': total_price,
+            "discount_price": product.discount_price, 'price': product.price}
