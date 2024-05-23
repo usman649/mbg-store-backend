@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from collections import defaultdict
-from .models import Store, Product, OrderItem, Order, CommentImage, Category
+from .models import Store, Product, OrderItem, Order, CommentImage, Category, BasicProduct
 from .repository.get_comments import get_comments
 from .repository.get_popular_products import get_popular_products
 from .repository.get_product import get_product
@@ -23,6 +23,7 @@ from .serializers import (
     CategorySerializer,
     OrderDetailSerializer,
     PromoCodeSerializer, StoreRetrieveSerializer,
+    ProductMustViewSerializer
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, find_nearby_stores
@@ -244,6 +245,7 @@ class ProductViewSet(ViewSet):
         serializer = ProductDetailSerializer(product, context={"request": request})
         product.view_count += 1
         product.product.view_count += 1
+        product.product.save(update_fields=['view_count'])
         product.save(update_fields=['view_count'])
 
         return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
@@ -550,16 +552,11 @@ class ProductViewSet(ViewSet):
         tags=['Product']
     )
     def most_viewed_products(self, request):
-        products = Product.objects.filter(is_active=True).order_by('-view_count')
-        serializer = ProductSerializer(products, context={'request': request}, many=True)
-        result = []
-        for product in serializer.data:
-            if product.get('name') not in result:
-                result.append(product.get('name'))
-            if len(result) == 5:
-                break
+        products = BasicProduct.objects.filter(is_verified=True).order_by('-view_count')[:5]
+        serializer = ProductMustViewSerializer(products, context={'request': request}, many=True).data
+        serializer = list(map(lambda product: product.get('name'), serializer))
         return Response(
-            data={'result': result, 'ok': True}, status=status.HTTP_200_OK
+            data={'result': serializer, 'ok': True}, status=status.HTTP_200_OK
         )
 
 

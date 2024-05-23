@@ -12,7 +12,8 @@ from .models import (
     CommentImage,
     PromoCode,
     Category,
-    ProductCommentAnswer
+    ProductCommentAnswer,
+    BasicProduct
 )
 from .repository.get_comparison_products import get_comparison_products
 from .repository.get_filter_by_order import get_filter_by_order
@@ -230,6 +231,25 @@ class ProductSerializer(serializers.ModelSerializer):
         else:
             data['featured_product'] = False
         return data
+
+
+class ProductMustViewSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BasicProduct
+        fields = ['name']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        language = 'ru'
+        if request:
+            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
+            if accept_language and not len(accept_language) > 2:
+                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
+                    language = 'ru'
+                else:
+                    language = accept_language
+        self.fields['name'] = serializers.CharField(source=f'name_{language}')
 
 
 class ProductDetailSerializer(ProductSerializer):
