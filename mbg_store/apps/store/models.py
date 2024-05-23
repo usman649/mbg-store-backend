@@ -46,6 +46,7 @@ class Store(SoftDelete):
     rating = models.FloatField(default=5)
     rating_count = models.IntegerField(default=1)
     view_count = models.IntegerField(default=0)
+    telegram_id = models.CharField(max_length=30, default=0)
 
     def save(self, *args, **kwargs):
         self.legal_name = self.legal_name.upper() if self.legal_name else None
@@ -95,10 +96,12 @@ class Category(SoftDelete):
 class BasicProduct(SoftDelete):
     category = models.ForeignKey(Category, on_delete=models.CASCADE)
     name = models.CharField(max_length=150)
-    description = models.CharField(max_length=200)
-    amount_type = models.CharField(max_length=100)
+    description = models.CharField(max_length=200,null=True, blank=True)
+    amount_type = models.CharField(max_length=100, null=True, blank=True)
+    mass_units = models.CharField(max_length=100, null=True, blank=True)
     view_count = models.IntegerField(default=0)
     is_verified = models.BooleanField(default=False)
+    barcode = models.CharField(null=True, blank=True, max_length=100)
 
     def __str__(self):
         return self.name
@@ -124,10 +127,10 @@ class Product(SoftDelete):
     store = models.ForeignKey(Store, on_delete=models.CASCADE)
     category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="products_categories")
     product = models.ForeignKey(BasicProduct, on_delete=models.CASCADE, related_name="basic_products")
-    name = models.CharField(max_length=150)
+    name = models.CharField(max_length=150, null=True, blank=True)
     price = models.FloatField(default=0)
-    amount_type = models.CharField(max_length=100)
-    description = models.CharField(max_length=200)
+    amount_type = models.CharField(max_length=100, null=True, blank=True)
+    description = models.CharField(max_length=200, null=True, blank=True)
 
     discount_price = models.FloatField(default=0)
     number_of_sales = models.IntegerField(default=0)
@@ -142,7 +145,8 @@ class Product(SoftDelete):
     rating = models.FloatField(default=5)
     rating_count = models.IntegerField(default=1)
     view_count = models.IntegerField(default=0)
-
+    mass_units = models.CharField(max_length=100, null=True, blank=True)
+    barcode = models.CharField(null=True, blank=True, max_length=100)
     is_active = models.BooleanField(default=True)
 
     def __str__(self):
