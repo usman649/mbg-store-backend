@@ -5,7 +5,7 @@ from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
-
+from collections import defaultdict
 from .models import Store, Product, OrderItem, Order, CommentImage, Category
 from .repository.get_comments import get_comments
 from .repository.get_popular_products import get_popular_products
@@ -61,43 +61,19 @@ class StoreViewSet(ViewSet):
         return Response({"result": serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            properties={
-                'product_id': openapi.Schema(
-                    type=openapi.TYPE_ARRAY,
-                    items=openapi.Schema(type=openapi.TYPE_INTEGER),
-                    description='List of product IDs.'
-                )
-            },
-            required=['product_id'],
-        ),
-        responses={200: StoreSerializer()},
-        tags=['Store']
-    )
-    def get_store_by_product_id(self, request):
-        data = request.data
-        product_id = data['product_id']
-        if product_id is not None:
-            store = Store.objects.filter(product__in=product_id)
-            serializer = StoreSerializer(store, many=True, context={'request': request})
-            return Response({"result": serializer.data, 'ok': True})
-        else:
-            return Response({'result': {}, 'error': 'Invalid data', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-
-    @swagger_auto_schema(
         responses={200: 'result'},
         tags=['Store']
     )
     def get_all_store(self, request):
-        store_data = {}
-        for store in Store.objects.all().values('id', 'brand_name').order_by('brand_name'):
-            first_letter = store['brand_name'][0].upper()
-            if first_letter not in store_data:
-                store_data[first_letter] = []
-            store_data[first_letter].append(store)
-        return Response({"result": store_data, 'ok': True}, status=status.HTTP_200_OK)
+        stores = Store.objects.all().values('id', 'brand_name').order_by('brand_name')
+
+        store_data = defaultdict(list)
+        for store in stores:
+            store_data[store['brand_name'][0].upper()].append(store)
+
+        formatted_result = [{"letter": key, "stores": stores} for key, stores in sorted(store_data.items())]
+
+        return Response({"result": formatted_result, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         responses={200: StoreRetrieveSerializer()},
@@ -110,8 +86,8 @@ class StoreViewSet(ViewSet):
 
     @swagger_auto_schema(
         manual_parameters=[
-            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-            openapi.Parameter('location_id', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('location_id', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
             openapi.Parameter('latitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
             openapi.Parameter('longitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING)
         ],
