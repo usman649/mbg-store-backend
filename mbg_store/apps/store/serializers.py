@@ -286,7 +286,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        data['product'] = ProductSerializer(Product.objects.filter(id=instance.product.id).first()).data
+        data['product'] = ProductSerializer(instance.product).data
         return data
 
 
@@ -299,25 +299,10 @@ class OrderDetailSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-
-        if instance.id:
-            representation['order_items'] = OrderItemSerializer(
-                OrderItem.objects.filter(order_id=instance.id).all(), many=True).data
-        else:
-            representation['order_items'] = []
-
-        if instance.promo_code:
-            representation['promo_code'] = PromoCodeSerializer(
-                PromoCode.objects.filter(id=instance.promo_code.id).first()).data
-        else:
-            representation['promo_code'] = None
-
-        if instance.delivery_address:
-            representation['delivery_address'] = ShippingSerializer(
-                ShippingAddress.objects.filter(id=instance.delivery_address.id).first()).data
-        else:
-            representation['delivery_address'] = None
-
+        representation['order_items'] = OrderItemSerializer(
+            OrderItem.objects.filter(order_id=instance.id), many=True).data
+        representation['promo_code'] = PromoCodeSerializer(instance.promo_code).data
+        representation['delivery_address'] = ShippingSerializer(instance.delivery_address).data
         return representation
 
 
