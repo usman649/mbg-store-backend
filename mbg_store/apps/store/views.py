@@ -654,41 +654,17 @@ class OrderViewSet(ViewSet):
         responses={200: OrderSerializer()},
         tags=['Order']
     )
-    def change_status(self, request):
-        data = request.data
-        order_id = data.get('id', '')
-        status_code = data.get('status', '')
-
-        if order_id is None or not isinstance(order_id, int):
-            return Response(
-                data={'result': '', 'error': 'Order id not found or is not a digit', 'ok': False},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if status_code is None or not isinstance(status_code, int):
-            return Response(
-                data={'result': '', 'error': 'Order status not found or is not a digit', 'ok': False},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        order = Order.objects.filter(id=order_id, user_id=request.user.id).first()
-        if order:
-            serializer = OrderSerializer(order, data=data, partial=True)
-            if serializer.is_valid():
-                serializer.save()
-                if status_code == 8:
-                    order_items = OrderItem.objects.filter(order_id=order_id)
-                    if order_items:
-                        for item in order_items:
-                            item.product.available += item.quantity
-                            item.product.save(update_fields=['available'])
-                return Response(data={'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
-            return Response(
-                data={'result': '', 'error': serializer.errors, 'ok': False}
-            )
-        return Response(
-            data={'result': '', 'error': 'Order not found', 'ok': False}, status=status.HTTP_404_NOT_FOUND
-        )
+    def canceled(self, request, pk):
+        order = Order.objects.filter(id=pk, user__id=request.user.id).first()
+        if not order:
+            return Response({'result': '', 'error': 'Order not found', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if order.type != 'T':
+            return Response({'result': '', 'error': "A paid Order cannot be cancelled ", 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        order.status = 8
+        order.save(update_fields=['status'])
+        return Response({'result': OrderSerializer(order).data, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         responses={200: OrderDetailSerializer()},
