@@ -643,14 +643,6 @@ class OrderViewSet(ViewSet):
         return Response({'result': serializer.data, 'ok': True, }, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            properties={
-                'id': openapi.Schema(type=openapi.TYPE_INTEGER, description='Order id'),
-                'status': openapi.Schema(type=openapi.TYPE_INTEGER, description='Order status')
-            },
-            required=['id', 'status']
-        ),
         responses={200: OrderSerializer()},
         tags=['Order']
     )
