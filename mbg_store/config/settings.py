@@ -35,12 +35,15 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+
+    # system packages
     'corsheaders',
     'modeltranslation',
     'rest_framework',
     'drf_yasg',
     'rest_framework_simplejwt',
 
+    # local apps
     'apps.store',
     'apps.authentication',
     'apps.store.shipping',
