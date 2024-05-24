@@ -503,7 +503,7 @@ class ProductViewSet(ViewSet):
         if data['products']:
             products = Product.objects.filter(id__in=ids, is_active=True)
             for prod in data['products']:
-                product = products.get(id=prod['id'])
+                product = products.filter(id=prod['id']).first()
                 product = ProductSerializer(product, context={"request": request}).data
                 product['count'] = prod['count']
                 data_new.append(product)
@@ -651,12 +651,12 @@ class OrderViewSet(ViewSet):
         if not order:
             return Response({'result': '', 'error': 'Order not found', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-        if order.type != 'T':
-            return Response({'result': '', 'error': "A paid Order cannot be cancelled ", 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-        order.status = 8
-        order.save(update_fields=['status'])
-        return Response({'result': OrderSerializer(order).data, 'ok': True}, status=status.HTTP_200_OK)
+        if order.status == 0:
+            order.status = 8
+            order.save(update_fields=['status'])
+            return Response({'result': OrderSerializer(order).data, 'ok': True}, status=status.HTTP_200_OK)
+        return Response({'result': '', 'error': "The order cannot be cancelled ", 'ok': False},
+                        status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
         responses={200: OrderDetailSerializer()},

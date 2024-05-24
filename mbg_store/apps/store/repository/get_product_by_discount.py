@@ -5,7 +5,8 @@ from ..serializers import ProductSerializer
 
 
 def get_product_by_discount(context: dict, page=1, page_size=10):
-    products_query = Product.objects.filter(discount__gt=0, available__gt=0, is_active=True).order_by('-discount')
+    products_query = Product.objects.filter(discount__gt=0, available__gte=0, is_active=True).order_by('-discount',
+                                                                                                       'available')
     total_count = products_query.aggregate(total_count=Count('id'))['total_count']
 
     paginator = Paginator(products_query, page_size)
