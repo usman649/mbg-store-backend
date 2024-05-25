@@ -11,6 +11,7 @@ from .repository.get_comments import get_comments
 from .repository.get_popular_products import get_popular_products
 from .repository.get_product import get_product
 from .repository.get_product_by_discount import get_product_by_discount
+from .repository.get_orders import get_orders_list
 from .serializers import (
     StoreSerializer,
     ProductSerializer,
@@ -674,14 +675,24 @@ class OrderViewSet(ViewSet):
         )
 
     @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER)
+        ],
         responses={200: OrderDetailSerializer()},
         tags=['Order']
     )
     def get_order_list(self, request):
-        orders = Order.objects.filter(user=request.user).order_by('-updated_at', 'status')
-        serializer = OrderDetailSerializer(orders, many=True)
+        page = request.query_params.get('page')
+        size = request.query_params.get('size')
+        if not page or not size:
+            return Response(
+                data={'result': '', 'error': 'page or page_size could not be sent', 'ok': False},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        order_list = get_orders_list(context={'request': request}, page=page, size=size)
         return Response(
-            data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
+            data={'response': order_list, 'ok': True}, status=status.HTTP_200_OK
         )
 
     @swagger_auto_schema(
