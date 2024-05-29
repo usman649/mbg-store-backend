@@ -111,7 +111,7 @@ class StoreViewSet(ViewSet):
             nearby_stores = Store.objects.annotate(
                 distance=(F('latitude') - shipping_address.latitude) ** 2.0 + (
                         F('longitude') - shipping_address.longitude) ** 2.0).order_by(
-                'distance')[:int(size)]
+                'distance')
             for store in StoreSerializer(nearby_stores, many=True, context={"request": request}).data:
                 distance = haversine(store['latitude'], store['longitude'], shipping_address.latitude,
                                      shipping_address.longitude)
@@ -121,13 +121,13 @@ class StoreViewSet(ViewSet):
                 else:
                     store['flag'] = None
                 data.append(store)
-            data_sorted_by_distance = sorted(data, key=lambda x: x['distance'])
+            data_sorted_by_distance = sorted(data, key=lambda x: x['distance'])[:int(size)]
             return Response({'result': data_sorted_by_distance, 'ok': True},
                             status=status.HTTP_200_OK)
         if longitude and latitude:
             nearby_stores_ids = Store.objects.annotate(
                 distance=(F('latitude') - float(latitude)) ** 2.0 + (
-                        F('longitude') - float(longitude)) ** 2.0).order_by('distance')[:int(size)]
+                        F('longitude') - float(longitude)) ** 2.0).order_by('distance')
             nearby_stores = StoreSerializer(nearby_stores_ids, many=True, context={"request": request}).data
             for store in nearby_stores:
                 distance = haversine(store['latitude'], store['longitude'], float(latitude), float(longitude))
@@ -137,28 +137,30 @@ class StoreViewSet(ViewSet):
                 else:
                     store['flag'] = None
                 data.append(store)
-            data_sorted_by_distance = sorted(data, key=lambda x: x['distance'])
+            data_sorted_by_distance = sorted(data, key=lambda x: x['distance'])[:int(size)]
             return Response({'result': data_sorted_by_distance, 'ok': True},
                             status=status.HTTP_200_OK)
+        return Response({'result': '', 'error': 'Invalid parameters', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ProductViewSet(ViewSet):
     @swagger_auto_schema(
         manual_parameters=[
-            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
             openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
         ],
         responses={200: ProductSerializer(many=True)},
         tags=['Product']
     )
     def list(self, request):
-        serializer = ProductFilterSerializer(data=request.query_params)
-        serializer.is_valid(raise_exception=True)
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
 
-        query = serializer.validated_data.get('q')
+        query = request.query_params.get('q', None)
+        if not str(page).isdigit() or not str(size).isdigit():
+            return Response({'response': "", 'error': 'Parameter error', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
         filters = (Q(name__icontains=query) | Q(store__brand_name__icontains=query))
         if query:
             products = get_product(context={"request": request}, page=int(page), filters=filters, page_size=int(size))
@@ -168,8 +170,8 @@ class ProductViewSet(ViewSet):
 
     @swagger_auto_schema(
         manual_parameters=[
-            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
             openapi.Parameter('sort', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
         ],
         request_body=ProductFilterSerializer(),
@@ -183,7 +185,9 @@ class ProductViewSet(ViewSet):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
         product_name = None
-
+        if not str(page).isdigit() or not str(size).isdigit():
+            return Response({'response': "", 'error': 'Parameter error', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
         filters = {}
         comments = serializer.validated_data.get('comments')
         if comments:
@@ -472,7 +476,11 @@ class ProductViewSet(ViewSet):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
         rating = request.query_params.get('rating', None)
-        comments = get_comments(context={'request': request}, page=page, size=size, product_id=pk, rating=rating)
+        if not str(page).isdigit() or not str(size).isdigit() or (rating is not None and not str(rating).isdigit()):
+            return Response({'response': "", 'error': 'Parameter error', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        comments = get_comments(context={'request': request}, page=int(page), size=int(size), product_id=pk,
+                                rating=rating)
         return Response({'result': comments, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
@@ -512,43 +520,6 @@ class ProductViewSet(ViewSet):
         else:
             return Response({'result': '', 'error': 'No products found', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-
-    @swagger_auto_schema(
-        manual_parameters=[
-            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-            openapi.Parameter('location_id', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-            openapi.Parameter('latitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-            openapi.Parameter('longitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING)
-        ],
-        responses={200: StoreSerializer(many=True)},
-        tags=['Store']
-    )
-    def get_stores_nearby(self, request):
-        size = request.query_params.get('size', 5)
-        location_id = request.query_params.get('location_id', None)
-        latitude = request.query_params.get('latitude', None)
-        longitude = request.query_params.get('longitude', None)
-
-        if location_id:
-            shipping_address = ShippingAddress.objects.filter(id=location_id).first()
-            if not shipping_address:
-                return Response({'result': '', 'error': 'No shipping address found', 'ok': False},
-                                status=status.HTTP_400_BAD_REQUEST)
-            nearby_stores_ids = Store.objects.annotate(
-                distance=(F('latitude') - float(shipping_address.latitude)) ** 2 + (
-                        F('longitude') - float(shipping_address.longitude)) ** 2).values_list('id').order_by(
-                'distance')[:int(size)]
-            nearby_stores = Store.objects.filter(id__in=nearby_stores_ids)
-            return Response({'result': StoreSerializer(nearby_stores, many=True).data, 'ok': True},
-                            status=status.HTTP_200_OK)
-        if longitude and latitude:
-            nearby_stores_ids = Store.objects.annotate(
-                distance=(F('latitude') - float(latitude)) ** 2 + (
-                        F('longitude') - float(longitude)) ** 2).values_list('id').order_by('distance')[:int(size)]
-            nearby_stores = Store.objects.filter(id__in=nearby_stores_ids)
-
-            return Response({'result': StoreSerializer(nearby_stores, many=True).data, 'ok': True},
-                            status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         tags=['Product']
@@ -677,20 +648,20 @@ class OrderViewSet(ViewSet):
     @swagger_auto_schema(
         manual_parameters=[
             openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
-            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER)
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER)
         ],
         responses={200: OrderDetailSerializer()},
         tags=['Order']
     )
     def get_order_list(self, request):
-        page = request.query_params.get('page')
-        size = request.query_params.get('size')
-        if not page or not size:
-            return Response(
-                data={'result': '', 'error': 'page or page_size could not be sent', 'ok': False},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        order_list = get_orders_list(context={'request': request}, page=page, size=size)
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 20)
+        q = request.GET.get('q', None)
+        if not str(page).isdigit() or not str(size).isdigit() or not str(q).isnumeric() and q is not None:
+            return Response({'response': "", 'error': 'Parameter error', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        order_list = get_orders_list(context={'request': request}, page=page, size=size, q=q)
         return Response(
             data={'response': order_list, 'ok': True}, status=status.HTTP_200_OK
         )
