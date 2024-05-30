@@ -51,6 +51,8 @@ INSTALLED_APPS = [
     'apps.telegram',
     'apps.chat',
 
+    'apps.payment',
+
 ]
 
 MIDDLEWARE = [
@@ -218,3 +220,8 @@ if DEBUG is True:
 
     # Media files configuration
     DEFAULT_FILE_STORAGE = 'config.storage_backends.MediaStorage'
+
+# Payment
+SERVICE_ID = 34007
+MERCHANT_ID = 26028
+SECRET_KEY = 'J5LR2jvIAmA8n'
