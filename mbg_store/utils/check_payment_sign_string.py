@@ -8,7 +8,10 @@ def encrypt(data):
 
 
 def check_sign_string(click_trans_id, merchant_trans_id, amount, action, sign_time, sign_string):
+    print(action)
     payload = str(click_trans_id) + str(settings.SERVICE_ID) + settings.SECRET_KEY + str(merchant_trans_id) + str(
         amount) + str(action) + str(sign_time)
     encoded_payload = encrypt(payload)
+    print(payload)
+    print(encoded_payload)
     return encoded_payload == sign_string
