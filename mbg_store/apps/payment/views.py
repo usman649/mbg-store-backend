@@ -15,12 +15,7 @@ class PaymentView(ViewSet):
     def prepare(self, request):
         data = request.data
         print(f'data: {data}')
-        print('='*70)
-        print(f'click_trans_id: {data['click_trans_id']}')
-        print(f'merchant_trans_id: {data['merchant_trans_id']}')
-        print(f'action: {data['action']}')
-        print(f'sign_string: {data['sign_string']}')
-        print(f'amount: {data['amount']}')
+        print('=' * 70)
         order = Order.objects.filter(id=request.data['merchant_trans_id'], status=0).first()
         if not order:
             return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
@@ -42,6 +37,7 @@ class PaymentView(ViewSet):
     def complete(self, request):
         data = request.data
         print(f'complete data: {data}')
+        print('=' * 70)
         serializer = PrepareSerializer(data=request.data)
         if not serializer.is_valid():
             return
