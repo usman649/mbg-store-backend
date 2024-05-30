@@ -3,5 +3,5 @@ from .views import PaymentView
 
 urlpatterns = [
     path('prepare/', PaymentView.as_view({'post': 'prepare'}), name='payment'),
-    path('Complete/', PaymentView.as_view(), name='payment'),
+    path('complete/', PaymentView.as_view({'post': 'complete'}), name='payment'),
 ]

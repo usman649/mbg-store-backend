@@ -1,6 +1,7 @@
 from hashlib import md5
 from django.conf import settings
 
+
 def encrypt(data):
     data_encode = md5(data.encode()).hexdigest()
     return data_encode
