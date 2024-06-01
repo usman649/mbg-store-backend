@@ -8,9 +8,9 @@ ACTION_CHOICES = (
 
 
 class Prepare(SoftDelete):
-    click_trans_id = models.IntegerField()
-    service_id = models.IntegerField()
-    click_paydoc_id = models.IntegerField()
+    click_trans_id = models.CharField(max_length=100)
+    service_id = models.CharField(max_length=100)
+    click_paydoc_id = models.CharField(max_length=100) 
     merchant_trans_id = models.CharField(max_length=255, verbose_name='Order id')
     amount = models.FloatField()
     action = models.IntegerField(default=0, verbose_name='Action')
