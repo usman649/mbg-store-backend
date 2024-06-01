@@ -22,6 +22,7 @@ class PaymentView(ViewSet):
             return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
         serializer = PrepareSerializer(data=request.data)
         print(serializer.is_valid())
+        print(serializer.errors)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
