@@ -46,7 +46,7 @@ class PaymentView(ViewSet):
             'click_trans_id': serializer.validated_data['click_trans_id'],
             'merchant_trans_id': serializer.validated_data['merchant_trans_id'],
             'error': 0,
-            'merchant_prepare_id': prepare.data['id'],
+            'merchant_prepare_id': prepare.id,
             'error_note': serializer.validated_data['error']
         }, status=status.HTTP_200_OK)
 
@@ -70,5 +70,5 @@ class PaymentView(ViewSet):
             return Response({'click_trans_id': serializer.validated_data['click_trans_id'],
                              'merchant_trans_id': serializer.validated_data['merchant_trans_id'],
                              'error': 0,
-                             'merchant_prepare_id': complete.data['id'],
+                             'merchant_prepare_id': complete.id,
                              'error_note': serializer.validated_data['error']}, status=status.HTTP_200_OK)
