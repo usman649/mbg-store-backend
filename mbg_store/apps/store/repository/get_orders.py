@@ -6,7 +6,7 @@ from ..serializers import OrderDetailSerializer
 
 def get_orders_list(context: dict, page=1, size=20, q=None):
     request = context.get('request')
-    orders_query = Order.objects.filter(user=request.user).order_by('-updated_at', 'status')
+    orders_query = Order.objects.filter(user=request.user).order_by('-created_at', 'status', '-updated_at')
     if q:
         orders_query = orders_query.filter(id=q)
     total_count = orders_query.aggregate(total_count=Count('id'))['total_count']
