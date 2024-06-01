@@ -27,9 +27,10 @@ class PaymentView(ViewSet):
             return Response({'error': order.total_price}, status=status.HTTP_400_BAD_REQUEST)
         if not check_sign_string(serializer.validated_data['click_trans_id'],
                                  serializer.validated_data['merchant_trans_id'], serializer.validated_data['amount'],
-                                 serializer.validated_data['action'], serializer.validated_data['sign_time'],
+                                 data['action'], serializer.validated_data['sign_time'],
                                  serializer.validated_data['sign_string']):
             return Response({'error': 'Invalid signature'}, status=status.HTTP_400_BAD_REQUEST)
+        serializer.save()
         return Response({'click_trans_id': serializer.validated_data['click_trans_id'],
                          'merchant_trans_id': serializer.validated_data['merchant_trans_id'], 'error': 0,
                          'error_note': serializer.validated_data['error']}, status=status.HTTP_200_OK)
