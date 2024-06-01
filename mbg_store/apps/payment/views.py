@@ -20,23 +20,34 @@ class PaymentView(ViewSet):
         order = Order.objects.filter(id=request.data['merchant_trans_id'], status=0).first()
         if not order:
             return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
+
         serializer = PrepareSerializer(data=request.data)
         print(serializer.is_valid())
         print(serializer.errors)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        if order.total_price != serializer.data['amount']:
+        if order.total_price != serializer.validated_data['amount']:
             return Response({'error': order.total_price}, status=status.HTTP_400_BAD_REQUEST)
-        if not check_sign_string(serializer.validated_data['click_trans_id'],
-                                 serializer.validated_data['merchant_trans_id'], data['amount'],
-                                 data['action'], serializer.validated_data['sign_time'],
-                                 serializer.validated_data['sign_string']):
+
+        if not check_sign_string(
+                serializer.validated_data['click_trans_id'],
+                serializer.validated_data['merchant_trans_id'],
+                data['amount'],
+                serializer.validated_data['action'],
+                serializer.validated_data['sign_time'],
+                serializer.validated_data['sign_string']):
             return Response({'error': 'Invalid signature'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Save the serializer data after all checks
         serializer.save()
-        return Response({'click_trans_id': serializer.validated_data['click_trans_id'],
-                         'merchant_trans_id': serializer.validated_data['merchant_trans_id'], 'error': 0,
-                         'error_note': serializer.validated_data['error']}, status=status.HTTP_200_OK)
+
+        return Response({
+            'click_trans_id': serializer.validated_data['click_trans_id'],
+            'merchant_trans_id': serializer.validated_data['merchant_trans_id'],
+            'error': 0,
+            'error_note': serializer.validated_data['error']
+        }, status=status.HTTP_200_OK)
 
     def complete(self, request):
         data = request.data
