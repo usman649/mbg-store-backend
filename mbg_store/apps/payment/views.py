@@ -15,11 +15,13 @@ class PaymentView(ViewSet):
     def prepare(self, request):
         data = request.data
         print(f'data: {data}')
+        print(type(data))
         print('=' * 70)
         order = Order.objects.filter(id=request.data['merchant_trans_id'], status=0).first()
         if not order:
             return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
         serializer = PrepareSerializer(data=request.data)
+        print(serializer.is_valid())
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
