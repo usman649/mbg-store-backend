@@ -40,12 +40,13 @@ class PaymentView(ViewSet):
             return Response({'error': 'Invalid signature'}, status=status.HTTP_400_BAD_REQUEST)
 
         # Save the serializer data after all checks
-        serializer.save()
+        prepare = serializer.save()
 
         return Response({
             'click_trans_id': serializer.validated_data['click_trans_id'],
             'merchant_trans_id': serializer.validated_data['merchant_trans_id'],
             'error': 0,
+            'merchant_prepare_id': prepare.data['id'],
             'error_note': serializer.validated_data['error']
         }, status=status.HTTP_200_OK)
 
@@ -65,6 +66,9 @@ class PaymentView(ViewSet):
             order = Order.objects.filter(id=request.data['merchant_trans_id'], status=0).first()
             order.status = 1
             order.save()
+            complete = serializer.save()
             return Response({'click_trans_id': serializer.validated_data['click_trans_id'],
-                             'merchant_trans_id': serializer.validated_data['merchant_trans_id'], 'error': 0,
+                             'merchant_trans_id': serializer.validated_data['merchant_trans_id'],
+                             'error': 0,
+                             'merchant_prepare_id': complete.data['id'],
                              'error_note': serializer.validated_data['error']}, status=status.HTTP_200_OK)
