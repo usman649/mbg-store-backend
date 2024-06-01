@@ -29,7 +29,7 @@ class PaymentView(ViewSet):
         if order.total_price != serializer.data['amount']:
             return Response({'error': order.total_price}, status=status.HTTP_400_BAD_REQUEST)
         if not check_sign_string(serializer.validated_data['click_trans_id'],
-                                 serializer.validated_data['merchant_trans_id'], serializer.validated_data['amount'],
+                                 serializer.validated_data['merchant_trans_id'], data['amount'],
                                  data['action'], serializer.validated_data['sign_time'],
                                  serializer.validated_data['sign_string']):
             return Response({'error': 'Invalid signature'}, status=status.HTTP_400_BAD_REQUEST)
