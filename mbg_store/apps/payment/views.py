@@ -1,6 +1,6 @@
 from rest_framework.viewsets import ViewSet
 from .serializers import PrepareSerializer
-from utils.check_payment_sign_string import check_sign_string
+from utils.check_payment_sign_string import check_sign_string, check_sign_string_complete
 from ..store.models import Order
 from rest_framework import status
 from rest_framework.response import Response
@@ -57,10 +57,11 @@ class PaymentView(ViewSet):
         serializer = PrepareSerializer(data=request.data)
         if not serializer.is_valid():
             return
-        if not check_sign_string(serializer.validated_data['click_trans_id'],
-                                 serializer.validated_data['merchant_trans_id'], data['amount'],
-                                 serializer.validated_data['action'], serializer.validated_data['sign_time'],
-                                 serializer.validated_data['sign_string']):
+        if not check_sign_string_complete(serializer.validated_data['click_trans_id'],
+                                          serializer.validated_data['merchant_trans_id'], data['amount'],
+                                          serializer.validated_data['action'], serializer.validated_data['sign_time'],
+                                          serializer.validated_data['sign_string'],
+                                          merchant_prepare_id=data['merchant_prepare_id']):
             return Response({'error': 'Invalid signature'}, status=status.HTTP_400_BAD_REQUEST)
         if serializer.validated_data['error'] == 0 and serializer.validated_data['amount'] == 1:
             order = Order.objects.filter(id=request.data['merchant_trans_id'], status=0).first()
