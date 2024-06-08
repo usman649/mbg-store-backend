@@ -2,12 +2,13 @@ from .exceptions import BadRequestException
 
 
 def validate_data(data):
+    print(data)
     from utils.check_payment_sign_string import check_sign_string, check_sign_string_complete
     from ..store.models import Order
     from .serializers import PrepareSerializer, CompleteSerializer
     from .models import Payment
     order = Order.objects.filter(id=data['merchant_trans_id']).first()
-    if data['error'] != 0:
+    if int(data['error']) != 0:
         raise BadRequestException(
             click_trans_id=data['click_trans_id'],
             merchant_trans_id=data['merchant_trans_id'],
@@ -35,7 +36,7 @@ def validate_data(data):
             error=-4,
             merchant_prepare_id='',
             detail='Already paid')
-    if data['action'] == 0:
+    if int(data['action']) == 0:
         serializer = PrepareSerializer(data=data)
         if not serializer.is_valid():
             print(serializer.errors)
