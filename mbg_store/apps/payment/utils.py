@@ -76,7 +76,7 @@ def validate_data(data):
             serializer.validated_data['click_trans_id'],
             serializer.validated_data['merchant_trans_id'],
             data['amount'],
-            serializer.validated_data['action'],
+            data['action'],
             serializer.validated_data['sign_time'],
             serializer.validated_data['sign_string'],
             serializer.validated_data['merchant_prepare_id']):
