@@ -4,6 +4,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
 from .utils import validate_data
+from ..store.models import Order
 
 
 class PaymentView(ViewSet):
@@ -29,6 +30,9 @@ class PaymentView(ViewSet):
     def complete(self, request):
         data = request.data
         validate = validate_data(data)
+        order = Order.objects.filter(id=data['merchant_trans_id']).first()
+        order.status = 1
+        order.save(update_fields=['status'])
         return Response({
             'click_trans_id': data['click_trans_id'],
             'merchant_trans_id': data['merchant_trans_id'],
