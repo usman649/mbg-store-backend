@@ -6,7 +6,7 @@ def validate_data(data):
     from ..store.models import Order
     from .serializers import PrepareSerializer, CompleteSerializer
     from .models import Payment
-    order = Order.objects.filter(id=data['merchant_trans_id'], status=0).first()
+    order = Order.objects.filter(id=data['merchant_trans_id']).first()
     if data['error'] != 0:
         raise BadRequestException(
             click_trans_id=data['click_trans_id'],
@@ -36,8 +36,9 @@ def validate_data(data):
             merchant_prepare_id='',
             detail='Already paid')
     if data['action'] == 0:
-        serializer = PrepareSerializer(order)
+        serializer = PrepareSerializer(data=data)
         if not serializer.is_valid():
+            print(serializer.errors)
             raise BadRequestException(
                 click_trans_id=data['click_trans_id'],
                 merchant_trans_id=data['merchant_trans_id'],
@@ -48,7 +49,7 @@ def validate_data(data):
                 serializer.validated_data['click_trans_id'],
                 serializer.validated_data['merchant_trans_id'],
                 data['amount'],
-                serializer.validated_data['action'],
+                data['action'],
                 serializer.validated_data['sign_time'],
                 serializer.validated_data['sign_string']):
             raise BadRequestException(
@@ -61,8 +62,9 @@ def validate_data(data):
         payment = Payment.objects.create(click_trans_id=data['click_trans_id'], prepare_id=prepare.id)
         payment.save()
         return prepare.id
-    serializer = CompleteSerializer(order)
+    serializer = CompleteSerializer(data=data)
     if not serializer.is_valid():
+        print(serializer.errors())
         raise BadRequestException(
             click_trans_id=data['click_trans_id'],
             merchant_trans_id=data['merchant_trans_id'],
