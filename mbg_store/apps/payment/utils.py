@@ -79,14 +79,14 @@ def validate_data(data):
             data['action'],
             serializer.validated_data['sign_time'],
             serializer.validated_data['sign_string'],
-            serializer.validated_data['merchant_prepare_id']):
+            data['merchant_prepare_id']):
         raise BadRequestException(
             click_trans_id=data['click_trans_id'],
             merchant_trans_id=data['merchant_trans_id'],
             error=-1,
             merchant_prepare_id='',
             detail='SIGN CHECK FAILED!')
-    payment = Payment.objects.filter(prepare_id=serializer.validated_data['prepare_id']).first()
+    payment = Payment.objects.filter(prepare_id=serializer.validated_data['merchant_prepare_id']).first()
     if not payment:
         raise BadRequestException(
             click_trans_id=data['click_trans_id'],
