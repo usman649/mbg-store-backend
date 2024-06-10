@@ -126,7 +126,7 @@ class GetStoreSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
         fields = ['id', 'brand_name', 'logo', 'latitude', 'longitude', 'store_location_name', 'working_time', 'rating',
-                  'rating_count']
+                  'rating_count', 'free_shipping_distance']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

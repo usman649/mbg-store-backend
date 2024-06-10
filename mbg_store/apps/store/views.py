@@ -279,6 +279,16 @@ class ProductViewSet(ViewSet):
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
+        responses={200: ProductSerializer()},
+        tags=['Product']
+    )
+    def get_same_product(self, request, pk):
+        product = Product.objects.filter(pk=pk).first()
+        products = Product.objects.filter(product_id=product.product.id)
+        serializer = ProductSerializer(products, context={"request": request}, many=True)
+        return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
         request_body=CommentCreateSerializer(),
         responses={201: openapi.Response(description='Comment created')},
         tags=['Product']
