@@ -479,6 +479,8 @@ class ProductViewSet(ViewSet):
             openapi.Parameter('size', openapi.IN_QUERY, description="page number", type=openapi.TYPE_INTEGER),
             openapi.Parameter('rating', openapi.IN_QUERY, description="rating filter number",
                               type=openapi.TYPE_INTEGER),
+            openapi.Parameter('image', openapi.IN_QUERY, description="to filter the presence or absence of an image",
+                              type=openapi.TYPE_BOOLEAN),
         ],
         tags=['Product']
     )
@@ -486,11 +488,12 @@ class ProductViewSet(ViewSet):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
         rating = request.query_params.get('rating', None)
+        image = request.query_params.get('image', None)
         if not str(page).isdigit() or not str(size).isdigit() or (rating is not None and not str(rating).isdigit()):
             return Response({'response': "", 'error': 'Parameter error', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
         comments = get_comments(context={'request': request}, page=int(page), size=int(size), product_id=pk,
-                                rating=rating)
+                                rating=rating, image=image)
         return Response({'result': comments, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
