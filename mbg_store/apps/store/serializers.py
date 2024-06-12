@@ -255,11 +255,16 @@ class ProductMustViewSerializer(serializers.ModelSerializer):
 class ProductDetailSerializer(ProductSerializer):
 
     def to_representation(self, instance):
+        user = self.context['request'].user
+        comment = False
+        if user is not None and user.is_authenticated:
+            comment = ProductComment.objects.filter(user=user, product_id=instance.id).exists()
         data = super().to_representation(instance)
         data['comparison_products'] = ProductSerializer(get_comparison_products(instance.name, instance.id),
                                                         many=True, context=self.context).data
         data['related_products'] = ProductSerializer(get_filter_by_order(instance.id), many=True,
                                                      context=self.context).data
+        data['comment'] = comment
 
         return data
 
