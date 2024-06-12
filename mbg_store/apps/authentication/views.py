@@ -1,15 +1,15 @@
 from datetime import timedelta
 from uuid import uuid4
-from rest_framework_simplejwt.exceptions import TokenError
 
-from django.contrib.auth.hashers import check_password
 from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.decorators import permission_classes
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 
@@ -84,6 +84,25 @@ class UserViewSet(ViewSet):
                             status=status.HTTP_401_UNAUTHORIZED)
 
     @swagger_auto_schema(
+        operation_description="Delete User",
+        operation_summary='Delete User',
+        responses={200: "Successfully deleted", 400: 'Bad request Invalid access_token', 401: "UNAUTHORIZED"},
+        tags=['User Authentication']
+    )
+    @permission_classes([IsAuthenticated])
+    def delete_account(self, request):
+        user = request.user
+        if user is None:
+            return Response({'result': '', 'error': 'User not authenticated', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        user_obj = User.objects.filter(id=user.id).first()
+        if not user_obj:
+            return Response({'result': '', 'error': 'Bad request Invalid access_token', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        user_obj.deleted()
+        return Response({'result': "Successfully deleted", 'ok': True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
         operation_description="User Login",
         operation_summary='User login',
         request_body=openapi.Schema(
@@ -118,12 +137,10 @@ class UserViewSet(ViewSet):
             },
             required=['phone_number']
         ),
-        responses={200: openapi.Response(description='Successful login',
+        responses={200: openapi.Response(description='otp_key',
                                          schema=openapi.Schema(type=openapi.TYPE_OBJECT, properties={
-                                             'access_token': openapi.Schema(type=openapi.TYPE_STRING,
-                                                                            description='access token'),
-                                             'refresh_token': openapi.Schema(type=openapi.TYPE_STRING,
-                                                                             description='refresh token')}))},
+                                             'otp_key': openapi.Schema(type=openapi.TYPE_STRING,
+                                                                       description='otp_key')}))},
         tags=['User Authentication']
     )
     def reset_password(self, request):
