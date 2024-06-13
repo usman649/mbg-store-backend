@@ -328,6 +328,9 @@ class ProductViewSet(ViewSet):
                 data={'result': '', 'error': 'This product is not available', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
+        if Product.objects.filter(id=product_id,product_comments__user_id=user.id).exists():
+            return Response({'result': '', 'error': 'The user has already left a comment', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
         data['user'] = user.id
         data['product'] = product_id
         serializer = CommentSerializer(data=data, context={'request': request})
