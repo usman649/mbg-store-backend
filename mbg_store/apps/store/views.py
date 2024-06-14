@@ -257,15 +257,15 @@ class ProductViewSet(ViewSet):
 
         return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
 
-    @swagger_auto_schema(
-        manual_parameters=[
-            openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-        ],
-        operation_summary="Filter Products by Name",
-        operation_description="This endpoint filters products by their name and brand name.",
-        responses={200: "OK - Successful response"},
-        tags=['Store']
-    )
+    # @swagger_auto_schema(
+    #     manual_parameters=[
+    #         openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+    #     ],
+    #     operation_summary="Filter Products by Name",
+    #     operation_description="This endpoint filters products by their name and brand name.",
+    #     responses={200: "OK - Successful response"},
+    #     tags=['Store']
+    # )
     @swagger_auto_schema(
         manual_parameters=[
             openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
@@ -286,17 +286,16 @@ class ProductViewSet(ViewSet):
             results = vectorized_product(array_products, queryset)
             filtered_products = np.array([result for result in results if result is not None])
 
-            unique_product_name = filtered_products[:, 0]
-            unique_name, indices = np.unique(unique_product_name, return_index=True)
+            if list(filtered_products):
+                unique_product_name = filtered_products[:, 0]
+                unique_name, indices = np.unique(unique_product_name, return_index=True)
 
-            unique_products = filtered_products[indices]
-            sorted_products = unique_products[np.argsort(unique_products[:, 1].astype(float))][::-1][:10]
-            products = sorted_products[:, 0]
+                unique_products = filtered_products[indices]
+                sorted_products = unique_products[np.argsort(unique_products[:, 1].astype(float))][::-1][:10]
+                products = sorted_products[:, 0]
+                return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
-        else:
-            products = []
-
-        return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
+        return Response({"result": [], 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         request_body=CommentCreateSerializer(),
