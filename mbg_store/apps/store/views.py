@@ -1,3 +1,4 @@
+import numpy as np
 from django.db.models import Q, F
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -28,7 +29,7 @@ from .serializers import (
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, find_nearby_stores, check_product_by_quantity, \
-    product_ordering
+    product_ordering, search_similar_product
 
 
 class CategoryViewSet(viewsets.ViewSet):
@@ -265,13 +266,32 @@ class ProductViewSet(ViewSet):
         responses={200: "OK - Successful response"},
         tags=['Store']
     )
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+        ],
+        operation_summary="Filter Products by Name",
+        operation_description="This endpoint filters products by their name and brand name.",
+        responses={200: "OK - Successful response"},
+        tags=['Store']
+    )
     def filter_products_name(self, request):
         queryset = request.query_params.get('q')
         if queryset:
-            products_uz = Product.objects.filter(name_uz__icontains=queryset).values_list('name_uz', flat=True)
-            products_ru = Product.objects.filter(name_ru__icontains=queryset).values_list('name_ru', flat=True)
-            stores = Store.objects.filter(brand_name__icontains=queryset).values_list('brand_name', flat=True)
-            products = list(products_uz) + list(products_ru) + list(stores)
+            name_products = BasicProduct.objects.values_list('name', flat=True)
+            name_stores = Store.objects.values_list('brand_name', flat=True)
+            array_products = np.array(list(name_products) + list(name_stores))
+
+            vectorized_product = np.vectorize(search_similar_product)
+            results = vectorized_product(array_products, queryset)
+            filtered_products = np.array([result for result in results if result is not None])
+
+            unique_product_name = filtered_products[:, 0]
+            unique_name, indices = np.unique(unique_product_name, return_index=True)
+
+            unique_products = filtered_products[indices]
+            sorted_products = unique_products[np.argsort(unique_products[:, 1].astype(float))][::-1][:10]
+            products = sorted_products[:, 0]
 
         else:
             products = []
