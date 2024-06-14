@@ -257,15 +257,6 @@ class ProductViewSet(ViewSet):
 
         return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
 
-    # @swagger_auto_schema(
-    #     manual_parameters=[
-    #         openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-    #     ],
-    #     operation_summary="Filter Products by Name",
-    #     operation_description="This endpoint filters products by their name and brand name.",
-    #     responses={200: "OK - Successful response"},
-    #     tags=['Store']
-    # )
     @swagger_auto_schema(
         manual_parameters=[
             openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
