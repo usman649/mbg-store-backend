@@ -12,13 +12,8 @@ class FAQSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get('request')
         language = 'ru'
-        if request:
-            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-            if accept_language and not len(accept_language) > 2:
-                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
-                    language = 'ru'
-                else:
-                    language = accept_language
+        if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
+            language = request.META.get('HTTP_ACCEPT_LANGUAGE')
         self.fields['question'] = serializers.CharField(source=f'question_{language}')
         self.fields['answer'] = serializers.CharField(source=f'answer_{language}')
 
@@ -34,13 +29,8 @@ class AboutUsSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get('request')
         language = 'ru'
-        if request:
-            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-            if accept_language and not len(accept_language) > 2:
-                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
-                    language = 'ru'
-                else:
-                    language = accept_language
+        if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
+            language = request.META.get('HTTP_ACCEPT_LANGUAGE')
         self.fields['address'] = serializers.CharField(source=f'address_{language}')
 
 
@@ -53,13 +43,8 @@ class BannerSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get('request')
         language = 'ru'
-        if request:
-            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-            if accept_language and not len(accept_language) > 2:
-                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
-                    language = 'ru'
-                else:
-                    language = accept_language
+        if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
+            language = request.META.get('HTTP_ACCEPT_LANGUAGE')
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
 
 
