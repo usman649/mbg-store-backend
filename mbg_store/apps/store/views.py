@@ -701,7 +701,7 @@ class OrderViewSet(ViewSet):
     @swagger_auto_schema(
         operation_summary='Show Discounts',
         operation_description='Show Discounts Information',
-        responses={200: OrderInfoSerializer()},
+        responses={200: OrderInfoSerializer(), 404: 'Discounts not found'},
         tags=['Order']
 
     )
@@ -711,7 +711,7 @@ class OrderViewSet(ViewSet):
 
         today = datetime.now().today()
         orders_month = Order.objects.filter(user_id=request.user.id, created_at__year=today.year,
-                                            created_at__month=today.month, status__range=(1, 8))
+                                            created_at__month=today.month, status__range=(1, 8)).order_by('-created_at')
 
         orders_month_calculate = Order.objects.filter(user_id=request.user.id, created_at__year=today.year,
                                                       created_at__month=today.month, status__range=(1, 8)).aggregate(
@@ -745,4 +745,4 @@ class OrderViewSet(ViewSet):
                                   'discounts_mbg_month': discounts_mbg_month,
                                   'order_amount': order_amount,
                                   'ok': True}, status=status.HTTP_200_OK)
-        return Response(data={'result': 'Invalid request', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(data={'result': 'Discounts not found', 'ok': False}, status=status.HTTP_404_NOT_FOUND)
