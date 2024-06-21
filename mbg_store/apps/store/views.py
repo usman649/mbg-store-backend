@@ -702,10 +702,16 @@ class OrderViewSet(ViewSet):
         operation_summary='Show Discounts',
         operation_description='Show Discounts Information',
         responses={200: OrderInfoSerializer(), 404: 'Discounts not found'},
-        tags=['Order']
+        tags=['Order'],
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+        ]
 
     )
-    def sales_info(self, request, page=1, page_size=4):  # TODO:context: dict
+    def sales_info(self, request):  # TODO:context: dict
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 4)
         orders = Order.objects.filter(user_id=request.user.id, status__range=(1, 8)).aggregate(
             Sum('sale_price'), Sum('sale_price_promo_code'))
 
@@ -726,13 +732,13 @@ class OrderViewSet(ViewSet):
             'sale_price_promo_code__sum']
 
         if orders_month:
-            paginator = Paginator(orders_month, page_size)
-            check = paginator.get_page(page)
+            paginator = Paginator(orders_month, int(size))
+            check = paginator.get_page(int(page))
             response = {
                 "totalElements": order_amount,
                 "totalPages": paginator.num_pages,
-                "size": page_size,
-                "number": page,
+                "size": int(size),
+                "number": int(page),
                 "numberOfElements": len(check),
                 "first": not check.has_previous(),
                 "last": not check.has_next(),
