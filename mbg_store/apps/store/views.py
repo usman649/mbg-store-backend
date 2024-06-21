@@ -11,6 +11,7 @@ from rest_framework.viewsets import ViewSet
 from collections import defaultdict
 from .models import Store, Product, OrderItem, Order, CommentImage, Category, BasicProduct
 from .repository.get_comments import get_comments
+from .repository.get_discounts import get_discounts
 from .repository.get_popular_products import get_popular_products
 from .repository.get_product import get_product
 from .repository.get_product_by_discount import get_product_by_discount
@@ -702,16 +703,20 @@ class OrderViewSet(ViewSet):
         operation_summary='Show Discounts',
         operation_description='Show Discounts Information',
         responses={200: OrderInfoSerializer(), 404: 'Discounts not found'},
-        tags=['Order']
+        tags=['Order'],
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+        ]
 
     )
-    def sales_info(self, request, page=1, page_size=4):  # TODO:context: dict
+    def sales_info(self, request):  # TODO:context: dict
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 4)
         orders = Order.objects.filter(user_id=request.user.id, status__range=(1, 8)).aggregate(
             Sum('sale_price'), Sum('sale_price_promo_code'))
 
         today = datetime.now().today()
-        orders_month = Order.objects.filter(user_id=request.user.id, created_at__year=today.year,
-                                            created_at__month=today.month, status__range=(1, 8)).order_by('-created_at')
 
         orders_month_calculate = Order.objects.filter(user_id=request.user.id, created_at__year=today.year,
                                                       created_at__month=today.month, status__range=(1, 8)).aggregate(
@@ -725,24 +730,10 @@ class OrderViewSet(ViewSet):
         discounts_mbg_month = orders_month_calculate['sale_price__sum'] + orders_month_calculate[
             'sale_price_promo_code__sum']
 
-        if orders_month:
-            paginator = Paginator(orders_month, page_size)
-            check = paginator.get_page(page)
-            response = {
-                "totalElements": order_amount,
-                "totalPages": paginator.num_pages,
-                "size": page_size,
-                "number": page,
-                "numberOfElements": len(check),
-                "first": not check.has_previous(),
-                "last": not check.has_next(),
-                "empty": order_amount == 0,
-                "content": OrderInfoSerializer(check, many=True).data,
-            }
-            return Response(data={'response': response,
-                                  'discounts_mbg': discounts_mbg,
-                                  'discounts_mbg_promo': discounts_mbg_promo,
-                                  'discounts_mbg_month': discounts_mbg_month,
-                                  'order_amount': order_amount,
-                                  'ok': True}, status=status.HTTP_200_OK)
-        return Response(data={'result': 'Discounts not found', 'ok': False}, status=status.HTTP_404_NOT_FOUND)
+        products = get_discounts(context={"request": request}, page=int(page), page_size=int(size))
+        return Response(data={'response': products,
+                              'discounts_mbg': discounts_mbg,
+                              'discounts_mbg_promo': discounts_mbg_promo,
+                              'discounts_mbg_month': discounts_mbg_month,
+                              'order_amount': order_amount,
+                              'ok': True}, status=status.HTTP_200_OK)
