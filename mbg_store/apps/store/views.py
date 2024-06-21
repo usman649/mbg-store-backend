@@ -1,4 +1,7 @@
-from django.db.models import Q, F
+from datetime import datetime
+
+from django.db.models import Q, F, Sum, Count
+from django.core.paginator import Paginator
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status, viewsets
@@ -24,7 +27,8 @@ from .serializers import (
     CategorySerializer,
     OrderDetailSerializer,
     PromoCodeSerializer, StoreRetrieveSerializer,
-    ProductMustViewSerializer
+    ProductMustViewSerializer,
+    OrderInfoSerializer
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, find_nearby_stores, check_product_by_quantity, \
@@ -234,7 +238,6 @@ class ProductViewSet(ViewSet):
         distance = serializer.validated_data.get('distance', 2)
         if longitude and latitude and distance:
             nearby_stores_ids = find_nearby_stores(latitude, longitude, distance)
-            # TODO:
             # if nearby_stores_ids is None:
             #     return Response({'result': {'content': []}, 'ok': True}, status=status.HTTP_200_OK)
             filters['store_id__in'] = nearby_stores_ids
@@ -328,7 +331,7 @@ class ProductViewSet(ViewSet):
                 data={'result': '', 'error': 'This product is not available', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        if Product.objects.filter(id=product_id,product_comments__user_id=user.id).exists():
+        if Product.objects.filter(id=product_id, product_comments__user_id=user.id).exists():
             return Response({'result': '', 'error': 'The user has already left a comment', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
         data['user'] = user.id
@@ -694,3 +697,52 @@ class OrderViewSet(ViewSet):
         else:
             return Response({'response': '', 'error': 'Order not found', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
+
+    @swagger_auto_schema(
+        operation_summary='Show Discounts',
+        operation_description='Show Discounts Information',
+        responses={200: OrderInfoSerializer()},
+        tags=['Order']
+
+    )
+    def sales_info(self, request, page=1, page_size=4):  # TODO:context: dict
+        orders = Order.objects.filter(user_id=request.user.id, status__range=(1, 8)).aggregate(
+            Sum('sale_price'), Sum('sale_price_promo_code'))
+
+        today = datetime.now().today()
+        orders_month = Order.objects.filter(user_id=request.user.id, created_at__year=today.year,
+                                            created_at__month=today.month, status__range=(1, 8))
+
+        orders_month_calculate = Order.objects.filter(user_id=request.user.id, created_at__year=today.year,
+                                                      created_at__month=today.month, status__range=(1, 8)).aggregate(
+            Count('id'),
+            Sum('sale_price'),
+            Sum('sale_price_promo_code'))
+
+        order_amount = orders_month_calculate['id__count']
+        discounts_mbg = orders['sale_price__sum']
+        discounts_mbg_promo = orders['sale_price_promo_code__sum']
+        discounts_mbg_month = orders_month_calculate['sale_price__sum'] + orders_month_calculate[
+            'sale_price_promo_code__sum']
+
+        if orders_month:
+            paginator = Paginator(orders_month, page_size)
+            check = paginator.get_page(page)
+            response = {
+                "totalElements": order_amount,
+                "totalPages": paginator.num_pages,
+                "size": page_size,
+                "number": page,
+                "numberOfElements": len(check),
+                "first": not check.has_previous(),
+                "last": not check.has_next(),
+                "empty": order_amount == 0,
+                "content": OrderInfoSerializer(check, many=True).data,
+            }
+            return Response(data={'response': response,
+                                  'discounts_mbg': discounts_mbg,
+                                  'discounts_mbg_promo': discounts_mbg_promo,
+                                  'discounts_mbg_month': discounts_mbg_month,
+                                  'order_amount': order_amount,
+                                  'ok': True}, status=status.HTTP_200_OK)
+        return Response(data={'result': 'Invalid request', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
