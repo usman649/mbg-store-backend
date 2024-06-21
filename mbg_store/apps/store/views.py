@@ -701,7 +701,7 @@ class OrderViewSet(ViewSet):
     @swagger_auto_schema(
         operation_summary='Show Discounts',
         operation_description='Show Discounts Information',
-        responses={200: OrderInfoSerializer()},
+        responses={200: OrderInfoSerializer(), 404: 'Discounts not found'},
         tags=['Order']
 
     )
