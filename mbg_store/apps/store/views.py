@@ -710,10 +710,8 @@ class OrderViewSet(ViewSet):
 
     )
     def sales_info(self, request):  # TODO:context: dict
-        page = request.query_params.get('page', 1)
-        size = request.query_params.get('size', 4)
-        page_ = int(page)
-        size_ = int(size)
+        page = int(request.query_params.get('page', 1))
+        size = int(request.query_params.get('size', 4))
         orders = Order.objects.filter(user_id=request.user.id, status__range=(1, 8)).aggregate(
             Sum('sale_price'), Sum('sale_price_promo_code'))
 
@@ -734,13 +732,13 @@ class OrderViewSet(ViewSet):
             'sale_price_promo_code__sum']
 
         if orders_month:
-            paginator = Paginator(orders_month, size_)
-            check = paginator.get_page(page_)
+            paginator = Paginator(orders_month, size)
+            check = paginator.get_page(page)
             response = {
                 "totalElements": order_amount,
                 "totalPages": paginator.num_pages,
-                "size": size_,
-                "number": page_,
+                "size": size,
+                "number": page,
                 "numberOfElements": len(check),
                 "first": not check.has_previous(),
                 "last": not check.has_next(),
