@@ -32,6 +32,7 @@ urlpatterns = [
     path('store/orders/', OrderViewSet.as_view({'get': 'get_order_list'})),
     path('store/orders/last/', OrderViewSet.as_view({'get': 'get_last_order'})),
     path('store/order/<int:pk>/', OrderViewSet.as_view({'get': 'get_order_item'})),
+    path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}))
 
 ]
 

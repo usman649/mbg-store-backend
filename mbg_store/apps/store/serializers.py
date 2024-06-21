@@ -254,6 +254,21 @@ class OrderSerializer(serializers.ModelSerializer):
                   'total_price', 'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code')
 
 
+class OrderInfoSerializer(serializers.ModelSerializer):
+    promo_code = PromoCodeSerializer(read_only=True)
+
+    class Meta:
+        model = Order
+        fields = ('id', 'user', 'full_name', 'phone_number', 'type', 'delivery_address',
+                  'total_price', 'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code',
+                  'created_at')
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['order_income'] = instance.sale_price + instance.sale_price_promo_code
+        return data
+
+
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
