@@ -713,13 +713,13 @@ class OrderViewSet(ViewSet):
     def sales_info(self, request):  # TODO:context: dict
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 4)
-        orders = Order.objects.filter(user_id=request.user.id, status__range=(1, 8)).aggregate(
+        orders = Order.objects.filter(user_id=request.user.id, status__range=[1, 7]).aggregate(
             Sum('sale_price'), Sum('sale_price_promo_code'))
 
         today = datetime.now().today()
 
         orders_month_calculate = Order.objects.filter(user_id=request.user.id, created_at__year=today.year,
-                                                      created_at__month=today.month, status__range=(1, 8)).aggregate(
+                                                      created_at__month=today.month, status__range=[1, 7]).aggregate(
             Count('id'),
             Sum('sale_price'),
             Sum('sale_price_promo_code'))

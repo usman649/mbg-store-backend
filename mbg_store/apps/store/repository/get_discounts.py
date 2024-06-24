@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from ..models import Order
 from django.core.paginator import Paginator
 from django.db.models import Count
@@ -7,10 +5,8 @@ from ..serializers import OrderInfoSerializer
 
 
 def get_discounts(context: dict, page=1, page_size=10):
-    today = datetime.now().today()
     request = context.get('request')
-    products_query = Order.objects.filter(user_id=request.user.id, created_at__year=today.year,
-                                          created_at__month=today.month, status__range=(1, 8)).order_by('-created_at')
+    products_query = Order.objects.filter(user_id=request.user.id, status__range=[1, 7]).order_by('-created_at')
     total_count = products_query.aggregate(total_count=Count('id'))['total_count']
 
     paginator = Paginator(products_query, page_size)
