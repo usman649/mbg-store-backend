@@ -23,7 +23,6 @@ def get_token():
     return response.json()['data']['token']
 
 
-@shared_task
 def send(token: str, phone_number: str, message: str):
     url = 'https://notify.eskiz.uz/api/message/sms/send'
     data = {
@@ -42,4 +41,4 @@ def send_sms(phone_number: str, message: str):
     token = get_token()
     if token is False:
         return False
-    return send.delay(token=token, phone_number=phone_number, message=message)
+    return send(token=token, phone_number=phone_number, message=message)
