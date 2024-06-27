@@ -50,7 +50,7 @@ class UserViewSet(ViewSet):
             if check_error:
                 return Response(check_error, status=status.HTTP_400_BAD_REQUEST)
             otp = _generate_otp(user.id)
-            _max_resend_limit_delete(all_otp, new_otp=otp['otp_key'])
+            _max_resend_limit_delete(all_otp, new_otp=otp.otp_key)
         else:
             serializer = UserCreateSerializer(data=request.data)
             if serializer.is_valid():
@@ -59,10 +59,11 @@ class UserViewSet(ViewSet):
             else:
                 return Response({'result': '', 'error': serializer.errors, "ok": False},
                                 status=status.HTTP_400_BAD_REQUEST)
-
-        _send_otp(user_id=user.id, phone_number=user.phone_number, otp_code=otp['otp_code'],
-                  otp_key=otp['otp_key'], expires_at=otp['expires_at'], type=otp['type'])
-        return Response({'result': {"otp_key": otp['otp_key']}, 'ok': True}, status=status.HTTP_201_CREATED)
+        if not _send_otp(phone_number=user.phone_number, otp_code=otp.otp_code, type=otp.reset):
+            otp.deleted()
+            return Response({'result': '', 'error': 'Ошибка при отправке смс-сообщения', "ok": False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        return Response({'result': {"otp_key": otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
         operation_description="Authenticate User",
@@ -157,10 +158,12 @@ class UserViewSet(ViewSet):
         if check_error:
             return Response(check_error, status=status.HTTP_400_BAD_REQUEST)
         otp = _generate_otp(user.id, reset=True)
-        _max_resend_limit_delete(all_otp, new_otp=otp['otp_key'])
-        _send_otp(user_id=user.id, expires_at=otp['expires_at'], type=otp['type'], phone_number=user.phone_number,
-                  otp_code=otp['otp_code'], otp_key=otp['otp_key'])
-        return Response({'result': {"otp_key": otp['otp_key']}, 'ok': True}, status=status.HTTP_200_OK)
+        _max_resend_limit_delete(all_otp, new_otp=otp.otp_key)
+        if not _send_otp(type=otp.reset, phone_number=user.phone_number, otp_code=otp.otp_code):
+            otp.deleted()
+            return Response({"result": "", 'error': 'Произошла ошибка при отправке OTP-кода.', 'ok': True},
+                            status=status.HTTP_400_BAD_REQUEST)
+        return Response({'result': {"otp_key": otp.otp_key}, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         operation_description='Update User',

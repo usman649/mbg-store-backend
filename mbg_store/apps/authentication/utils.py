@@ -5,7 +5,7 @@ from django.contrib.auth.hashers import check_password
 from django.core.validators import ValidationError
 from django.utils import timezone
 from utils.generate_otp import generate_otp_code
-from utils.send_notifications import send_notification
+from utils.send_notifications import send_sms
 
 
 def validate_uz_number(value):
@@ -38,7 +38,7 @@ def _user_login(data):
     return user
 
 
-def _generate_otp(user_id: int, expires_at=1, reset=False) -> dict:
+def _generate_otp(user_id: int, expires_at=1, reset=False):
     from .models import OTP
     if user_id is None:
         return {'error': 'user_id is required and cannot be None'}
@@ -46,16 +46,15 @@ def _generate_otp(user_id: int, expires_at=1, reset=False) -> dict:
     otp = OTP.objects.create(user_id=user_id, otp_code=otp_code, reset=reset)
     otp.expires_at = otp.created_at + timedelta(minutes=expires_at)
     otp.save()
-    return {'otp_code': otp.otp_code, 'otp_key': otp.otp_key, 'expires_at': otp.expires_at, 'type': otp.reset}
+    return otp
 
 
-def _send_otp(user_id: int, expires_at, phone_number, otp_code: int, otp_key: str, type: bool):
-    message = (
-        f' Project: MBG  \nuser: {user_id} \nphone_number: {phone_number}\ncode: {otp_code} '
-        f'\notp_key: {otp_key} '
-        f'\nReset: {type}'
-        f'\nexpires: {expires_at}')
-    send_notification(message)
+def _send_otp(phone_number, otp_code: int, type: bool):
+    if not type:
+        message = "MBGstore.uz saytiga ro‘yxatdan o‘tish uchun tasdiqlash kodi: {}".format(otp_code)
+    else:
+        message = "MBGstore.uz saytida parolni tiklash uchun tasdiqlash kodi: {}".format(otp_code)
+    return send_sms(message=message, phone_number=phone_number)
 
 
 def _check_max_resend_limit(all_otp):
@@ -124,8 +123,6 @@ def _validate_otp_key_resend(otp_key):
     user = _get_user_otp_key(otp_key)
     if isinstance(user, dict):
         return user
-    # if user.is_verified:
-    #     return {'result': '', 'error': 'otp key is already verified', 'ok': False}
     all_otp = user.otp_set.all()
     check_error = _check_max_resend_limit(all_otp)
     if check_error:
@@ -136,11 +133,12 @@ def _validate_otp_key_resend(otp_key):
         return {'result': '', 'error': 'Otp code has not expired', 'ok': False}
     old_otp = all_otp.filter(otp_key=otp_key).first()
     otp = _generate_otp(user_id=user.id, reset=old_otp.reset)
-    _max_resend_limit_delete(all_otp, new_otp=otp['otp_key'])
+    _max_resend_limit_delete(all_otp, new_otp=otp.otp_key)
     if not otp.get('error'):
-        _send_otp(user_id=user.id, phone_number=user.phone_number, otp_code=otp['otp_code'], otp_key=otp['otp_key'],
-                  expires_at=otp['expires_at'], type=otp['type'])
-        return otp['otp_key']
+        if not _send_otp(phone_number=user.phone_number, otp_code=otp.otp_code, type=otp.reset):
+            otp.deleted()
+            return {'result': '', 'error': 'Произошла ошибка при отправке OTP-кода.', 'ok': False}
+        return otp.otp_key
     return otp
 
 
