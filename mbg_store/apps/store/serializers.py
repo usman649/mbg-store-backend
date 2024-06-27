@@ -35,13 +35,8 @@ class CategorySerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get('request')
         language = 'ru'
-        if request:
-            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-            if accept_language and not len(accept_language) > 2:
-                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
-                    language = 'ru'
-                else:
-                    language = accept_language
+        if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
+            language = request.META.get('HTTP_ACCEPT_LANGUAGE')
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
 
     def get_count_product(self, instance):
@@ -101,13 +96,8 @@ class StoreSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get('request')
         language = 'ru'
-        if request:
-            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-            if accept_language and not len(accept_language) > 2:
-                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
-                    language = 'ru'
-                else:
-                    language = accept_language
+        if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
+            language = request.META.get('HTTP_ACCEPT_LANGUAGE')
         self.fields['working_time'] = serializers.CharField(source=f'working_time_{language}')
 
     def to_representation(self, instance):
@@ -132,13 +122,8 @@ class GetStoreSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get('request')
         language = 'ru'
-        if request:
-            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-            if accept_language and not len(accept_language) > 2:
-                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
-                    language = 'ru'
-                else:
-                    language = accept_language
+        if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
+            language = request.META.get('HTTP_ACCEPT_LANGUAGE')
         self.fields['working_time'] = serializers.CharField(source=f'working_time_{language}')
 
     def to_representation(self, instance):
@@ -164,13 +149,8 @@ class StoreRetrieveSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get('request')
         language = 'ru'
-        if request:
-            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-            if accept_language and not len(accept_language) > 2:
-                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
-                    language = 'ru'
-                else:
-                    language = accept_language
+        if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
+            language = request.META.get('HTTP_ACCEPT_LANGUAGE')
         self.fields['working_time'] = serializers.CharField(source=f'working_time_{language}')
 
 
@@ -204,13 +184,8 @@ class ProductSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get('request')
         language = 'ru'
-        if request:
-            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-            if accept_language and not len(accept_language) > 2:
-                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
-                    language = 'ru'
-                else:
-                    language = accept_language
+        if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
+            language = request.META.get('HTTP_ACCEPT_LANGUAGE')
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
         self.fields['description'] = serializers.CharField(source=f'description_{language}')
         self.fields['amount_type'] = serializers.CharField(source=f'amount_type_{language}')
@@ -242,13 +217,8 @@ class ProductMustViewSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get('request')
         language = 'ru'
-        if request:
-            accept_language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-            if accept_language and not len(accept_language) > 2:
-                if accept_language not in settings.MODELTRANSLATION_LANGUAGES:
-                    language = 'ru'
-                else:
-                    language = accept_language
+        if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
+            language = request.META.get('HTTP_ACCEPT_LANGUAGE')
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
 
 
@@ -282,6 +252,21 @@ class OrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = ('id', 'user', 'full_name', 'phone_number', 'type', 'delivery_address',
                   'total_price', 'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code')
+
+
+class OrderInfoSerializer(serializers.ModelSerializer):
+    promo_code = PromoCodeSerializer(read_only=True)
+
+    class Meta:
+        model = Order
+        fields = ('id', 'user', 'full_name', 'phone_number', 'type', 'delivery_address',
+                  'total_price', 'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code',
+                  'created_at')
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['order_income'] = instance.sale_price + instance.sale_price_promo_code
+        return data
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
