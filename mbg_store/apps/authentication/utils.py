@@ -134,7 +134,7 @@ def _validate_otp_key_resend(otp_key):
     old_otp = all_otp.filter(otp_key=otp_key).first()
     otp = _generate_otp(user_id=user.id, reset=old_otp.reset)
     _max_resend_limit_delete(all_otp, new_otp=otp.otp_key)
-    if not otp.get('error'):
+    if not isinstance(otp, dict):
         if not _send_otp(phone_number=user.phone_number, otp_code=otp.otp_code, type=otp.reset):
             otp.deleted()
             return {'result': '', 'error': 'Произошла ошибка при отправке OTP-кода.', 'ok': False}
