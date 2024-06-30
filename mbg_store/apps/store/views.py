@@ -743,4 +743,4 @@ class OrderViewSet(ViewSet):
                                   'order_amount': order_amount,
                                   'ok': True}, status=status.HTTP_200_OK)
 
-        return Response(data={'result': 'Orders does not exist', 'ok': False}, status=status.HTTP_404_NOT_FOUND)
+        return Response(data={'result': 0, 'ok': True}, status=status.HTTP_200_OK)
