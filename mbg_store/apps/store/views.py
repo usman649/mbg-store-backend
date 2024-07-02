@@ -710,30 +710,37 @@ class OrderViewSet(ViewSet):
         ]
 
     )
-    def sales_info(self, request):  # TODO:context: dict
+    def sales_info(self, request):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 4)
-        orders = Order.objects.filter(user_id=request.user.id, status__range=[1, 7]).aggregate(
-            Sum('sale_price'), Sum('sale_price_promo_code'))
-
         today = datetime.now().today()
+        orders = Order.objects.filter(user_id=request.user.id, status__range=[1, 7]).aggregate(
+            Sum('sale_price'), Sum('sale_price_promo_code')
+        )
 
-        orders_month_calculate = Order.objects.filter(user_id=request.user.id, created_at__year=today.year,
-                                                      created_at__month=today.month, status__range=[1, 7]).aggregate(
-            Count('id'),
-            Sum('sale_price'),
-            Sum('sale_price_promo_code'))
+        if orders['sale_price__sum'] or orders['sale_price_promo_code__sum']:
+            discounts_mbg = orders['sale_price__sum']
+            discounts_mbg_promo = orders['sale_price_promo_code__sum']
 
-        order_amount = orders_month_calculate['id__count']
-        discounts_mbg = orders['sale_price__sum']
-        discounts_mbg_promo = orders['sale_price_promo_code__sum']
-        discounts_mbg_month = orders_month_calculate['sale_price__sum'] + orders_month_calculate[
-            'sale_price_promo_code__sum']
+            orders_month_calculate = Order.objects.filter(user_id=request.user.id, created_at__year=today.year,
+                                                          created_at__month=today.month,
+                                                          status__range=[1, 7]).aggregate(
+                Count('id'),
+                Sum('sale_price'),
+                Sum('sale_price_promo_code')
+            )
 
-        products = get_discounts(context={"request": request}, page=int(page), page_size=int(size))
-        return Response(data={'response': products,
-                              'discounts_mbg': discounts_mbg,
-                              'discounts_mbg_promo': discounts_mbg_promo,
-                              'discounts_mbg_month': discounts_mbg_month,
-                              'order_amount': order_amount,
-                              'ok': True}, status=status.HTTP_200_OK)
+            order_amount = orders_month_calculate['id__count']
+            discounts_mbg_month = orders_month_calculate['sale_price__sum'] + orders_month_calculate[
+                'sale_price_promo_code__sum']
+
+            products = get_discounts(context={"request": request}, page=int(page), page_size=int(size))
+
+            return Response(data={'response': products,
+                                  'discounts_mbg': discounts_mbg,
+                                  'discounts_mbg_promo': discounts_mbg_promo,
+                                  'discounts_mbg_month': discounts_mbg_month,
+                                  'order_amount': order_amount,
+                                  'ok': True}, status=status.HTTP_200_OK)
+
+        return Response(data={'result': 0, 'ok': True}, status=status.HTTP_200_OK)
