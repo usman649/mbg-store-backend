@@ -1,15 +1,15 @@
 from datetime import timedelta
 from uuid import uuid4
-from rest_framework_simplejwt.exceptions import TokenError
 
-from django.contrib.auth.hashers import check_password
 from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.decorators import permission_classes
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 
@@ -50,7 +50,7 @@ class UserViewSet(ViewSet):
             if check_error:
                 return Response(check_error, status=status.HTTP_400_BAD_REQUEST)
             otp = _generate_otp(user.id)
-            _max_resend_limit_delete(all_otp, new_otp=otp['otp_key'])
+            _max_resend_limit_delete(all_otp, new_otp=otp.otp_key)
         else:
             serializer = UserCreateSerializer(data=request.data)
             if serializer.is_valid():
@@ -59,10 +59,11 @@ class UserViewSet(ViewSet):
             else:
                 return Response({'result': '', 'error': serializer.errors, "ok": False},
                                 status=status.HTTP_400_BAD_REQUEST)
-
-        _send_otp(user_id=user.id, phone_number=user.phone_number, otp_code=otp['otp_code'],
-                  otp_key=otp['otp_key'], expires_at=otp['expires_at'], type=otp['type'])
-        return Response({'result': {"otp_key": otp['otp_key']}, 'ok': True}, status=status.HTTP_201_CREATED)
+        if not _send_otp(phone_number=user.phone_number, otp_code=otp.otp_code, type=otp.reset):
+            otp.deleted()
+            return Response({'result': '', 'error': 'Ошибка при отправке смс-сообщения', "ok": False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        return Response({'result': {"otp_key": otp.otp_key}, 'ok': True}, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
         operation_description="Authenticate User",
@@ -82,6 +83,25 @@ class UserViewSet(ViewSet):
         else:
             return Response({'result': '', 'error': 'User not authenticated', 'ok': False},
                             status=status.HTTP_401_UNAUTHORIZED)
+
+    @swagger_auto_schema(
+        operation_description="Delete User",
+        operation_summary='Delete User',
+        responses={200: "Successfully deleted", 400: 'Bad request Invalid access_token', 401: "UNAUTHORIZED"},
+        tags=['User Authentication']
+    )
+    @permission_classes([IsAuthenticated])
+    def delete_account(self, request):
+        user = request.user
+        if user is None:
+            return Response({'result': '', 'error': 'User not authenticated', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        user_obj = User.objects.filter(id=user.id).first()
+        if not user_obj:
+            return Response({'result': '', 'error': 'Bad request Invalid access_token', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        user_obj.deleted()
+        return Response({'result': "Successfully deleted", 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         operation_description="User Login",
@@ -118,12 +138,10 @@ class UserViewSet(ViewSet):
             },
             required=['phone_number']
         ),
-        responses={200: openapi.Response(description='Successful login',
+        responses={200: openapi.Response(description='otp_key',
                                          schema=openapi.Schema(type=openapi.TYPE_OBJECT, properties={
-                                             'access_token': openapi.Schema(type=openapi.TYPE_STRING,
-                                                                            description='access token'),
-                                             'refresh_token': openapi.Schema(type=openapi.TYPE_STRING,
-                                                                             description='refresh token')}))},
+                                             'otp_key': openapi.Schema(type=openapi.TYPE_STRING,
+                                                                       description='otp_key')}))},
         tags=['User Authentication']
     )
     def reset_password(self, request):
@@ -140,10 +158,12 @@ class UserViewSet(ViewSet):
         if check_error:
             return Response(check_error, status=status.HTTP_400_BAD_REQUEST)
         otp = _generate_otp(user.id, reset=True)
-        _max_resend_limit_delete(all_otp, new_otp=otp['otp_key'])
-        _send_otp(user_id=user.id, expires_at=otp['expires_at'], type=otp['type'], phone_number=user.phone_number,
-                  otp_code=otp['otp_code'], otp_key=otp['otp_key'])
-        return Response({'result': {"otp_key": otp['otp_key']}, 'ok': True}, status=status.HTTP_200_OK)
+        _max_resend_limit_delete(all_otp, new_otp=otp.otp_key)
+        if not _send_otp(type=otp.reset, phone_number=user.phone_number, otp_code=otp.otp_code):
+            otp.deleted()
+            return Response({"result": "", 'error': 'Произошла ошибка при отправке OTP-кода.', 'ok': True},
+                            status=status.HTTP_400_BAD_REQUEST)
+        return Response({'result': {"otp_key": otp.otp_key}, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         operation_description='Update User',

@@ -225,3 +225,7 @@ if DEBUG is True:
 SERVICE_ID = 34007
 MERCHANT_ID = 26028
 SECRET_KEY = 'J5LR2jvIAmA8n'
+
+PASSWORD_ESKIZ = 'C2dMnAFWy9bNsHzdLZSu4Z4y4Ekee5kNCQhkgK95'
+EMAIL_ESKIZ = 'odiljondeveloper@gmail.com'
+

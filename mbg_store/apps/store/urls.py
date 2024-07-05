@@ -15,6 +15,7 @@ urlpatterns = [
     path('store/products/discount/', ProductViewSet.as_view({'get': 'get_discount_product'})),
     path('store/products/popular/', ProductViewSet.as_view({'get': 'get_popular_products'})),
     path('store/products/<int:pk>/', ProductViewSet.as_view({'get': 'retrieve'})),
+    path('store/products/same_products/<int:pk>/', ProductViewSet.as_view({'get': 'get_same_product'})),
     path('store/products/feature/', ProductViewSet.as_view({'post': 'featured_add_or_update'})),
     path('store/products/feature-list/', ProductViewSet.as_view({'get': 'get_featured_products'})),
     path('store/products/check/', ProductViewSet.as_view({'post': 'check_products_availability'})),
@@ -31,6 +32,7 @@ urlpatterns = [
     path('store/orders/', OrderViewSet.as_view({'get': 'get_order_list'})),
     path('store/orders/last/', OrderViewSet.as_view({'get': 'get_last_order'})),
     path('store/order/<int:pk>/', OrderViewSet.as_view({'get': 'get_order_item'})),
+    path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}))
 
 ]
 

@@ -1,5 +1,11 @@
+
 import numpy as np
 from django.db.models import Q, F
+
+from datetime import datetime
+
+from django.db.models import Q, F, Sum, Count
+from django.core.paginator import Paginator
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status, viewsets
@@ -9,6 +15,7 @@ from rest_framework.viewsets import ViewSet
 from collections import defaultdict
 from .models import Store, Product, OrderItem, Order, CommentImage, Category, BasicProduct
 from .repository.get_comments import get_comments
+from .repository.get_discounts import get_discounts
 from .repository.get_popular_products import get_popular_products
 from .repository.get_product import get_product
 from .repository.get_product_by_discount import get_product_by_discount
@@ -25,7 +32,8 @@ from .serializers import (
     CategorySerializer,
     OrderDetailSerializer,
     PromoCodeSerializer, StoreRetrieveSerializer,
-    ProductMustViewSerializer
+    ProductMustViewSerializer,
+    OrderInfoSerializer
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, find_nearby_stores, check_product_by_quantity, \
@@ -235,7 +243,6 @@ class ProductViewSet(ViewSet):
         distance = serializer.validated_data.get('distance', 2)
         if longitude and latitude and distance:
             nearby_stores_ids = find_nearby_stores(latitude, longitude, distance)
-            # TODO:
             # if nearby_stores_ids is None:
             #     return Response({'result': {'content': []}, 'ok': True}, status=status.HTTP_200_OK)
             filters['store_id__in'] = nearby_stores_ids
@@ -289,6 +296,16 @@ class ProductViewSet(ViewSet):
         return Response({"result": [], 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
+        responses={200: ProductSerializer()},
+        tags=['Product']
+    )
+    def get_same_product(self, request, pk):
+        product = Product.objects.filter(pk=pk).first()
+        products = Product.objects.filter(product_id=product.product.id)
+        serializer = ProductSerializer(products, context={"request": request}, many=True)
+        return Response({"result": serializer.data, "ok": True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
         request_body=CommentCreateSerializer(),
         responses={201: openapi.Response(description='Comment created')},
         tags=['Product']
@@ -328,6 +345,9 @@ class ProductViewSet(ViewSet):
                 data={'result': '', 'error': 'This product is not available', 'ok': False},
                 status=status.HTTP_400_BAD_REQUEST
             )
+        if Product.objects.filter(id=product_id, product_comments__user_id=user.id).exists():
+            return Response({'result': '', 'error': 'The user has already left a comment', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
         data['user'] = user.id
         data['product'] = product_id
         serializer = CommentSerializer(data=data, context={'request': request})
@@ -479,6 +499,8 @@ class ProductViewSet(ViewSet):
             openapi.Parameter('size', openapi.IN_QUERY, description="page number", type=openapi.TYPE_INTEGER),
             openapi.Parameter('rating', openapi.IN_QUERY, description="rating filter number",
                               type=openapi.TYPE_INTEGER),
+            openapi.Parameter('image', openapi.IN_QUERY, description="to filter the presence or absence of an image",
+                              type=openapi.TYPE_BOOLEAN),
         ],
         tags=['Product']
     )
@@ -486,11 +508,12 @@ class ProductViewSet(ViewSet):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
         rating = request.query_params.get('rating', None)
+        image = request.query_params.get('image', None)
         if not str(page).isdigit() or not str(size).isdigit() or (rating is not None and not str(rating).isdigit()):
             return Response({'response': "", 'error': 'Parameter error', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
         comments = get_comments(context={'request': request}, page=int(page), size=int(size), product_id=pk,
-                                rating=rating)
+                                rating=rating, image=image)
         return Response({'result': comments, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
@@ -688,3 +711,49 @@ class OrderViewSet(ViewSet):
         else:
             return Response({'response': '', 'error': 'Order not found', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
+
+    @swagger_auto_schema(
+        operation_summary='Show Discounts',
+        operation_description='Show Discounts Information',
+        responses={200: OrderInfoSerializer(), 404: 'Discounts not found'},
+        tags=['Order'],
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+        ]
+
+    )
+    def sales_info(self, request):
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 4)
+        today = datetime.now().today()
+        orders = Order.objects.filter(user_id=request.user.id, status__range=[1, 7]).aggregate(
+            Sum('sale_price'), Sum('sale_price_promo_code')
+        )
+
+        if orders['sale_price__sum'] or orders['sale_price_promo_code__sum']:
+            discounts_mbg = orders['sale_price__sum']
+            discounts_mbg_promo = orders['sale_price_promo_code__sum']
+
+            orders_month_calculate = Order.objects.filter(user_id=request.user.id, created_at__year=today.year,
+                                                          created_at__month=today.month,
+                                                          status__range=[1, 7]).aggregate(
+                Count('id'),
+                Sum('sale_price'),
+                Sum('sale_price_promo_code')
+            )
+
+            order_amount = orders_month_calculate['id__count']
+            discounts_mbg_month = orders_month_calculate['sale_price__sum'] + orders_month_calculate[
+                'sale_price_promo_code__sum']
+
+            products = get_discounts(context={"request": request}, page=int(page), page_size=int(size))
+
+            return Response(data={'response': products,
+                                  'discounts_mbg': discounts_mbg,
+                                  'discounts_mbg_promo': discounts_mbg_promo,
+                                  'discounts_mbg_month': discounts_mbg_month,
+                                  'order_amount': order_amount,
+                                  'ok': True}, status=status.HTTP_200_OK)
+
+        return Response(data={'result': 0, 'ok': True}, status=status.HTTP_200_OK)
