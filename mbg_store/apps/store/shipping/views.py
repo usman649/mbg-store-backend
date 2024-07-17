@@ -10,7 +10,6 @@ from .serializers import ShippingSerializer, ShippingCreateSerializer
 
 
 class ShippingAddressViewSet(ViewSet):
-    permission_classes = [IsAuthenticated]
 
     @swagger_auto_schema(
         operation_description="Shipping Address create",

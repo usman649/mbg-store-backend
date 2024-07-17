@@ -67,6 +67,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.base.middleware.SaveVisitorMiddleware',
+    'apps.authentication.middlewares.AuthenticationMiddleware',
+    'apps.authentication.middlewares.AuthenticationPKMiddleware'
 ]
 
 ROOT_URLCONF = 'config.urls'

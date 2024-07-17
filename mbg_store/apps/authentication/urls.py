@@ -9,7 +9,7 @@ urlpatterns = [
     path('login/', UserViewSet.as_view({'post': 'login'}), name='login'),
     path('resend/', OtpViewSet.as_view({'post': "resend"}), name='resend'),
 
-    path('me/', UserViewSet.as_view({'get': 'auth_me'})),
+    path('me/', UserViewSet.as_view({'get': 'auth_me'}), name='auth_me'),
 
     path('update/', UserViewSet.as_view({'patch': 'user_edit'}), name='update'),
     path('delete/account/', UserViewSet.as_view({'delete': 'delete_account'}), name='delete_account'),

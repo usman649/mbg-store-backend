@@ -1,4 +1,3 @@
-
 import numpy as np
 from django.db.models import Q, F
 
@@ -322,13 +321,6 @@ class ProductViewSet(ViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Check if user is authenticated
-        if not user.is_authenticated:
-            return Response(
-                data={"result": '', 'error': 'Not authenticated', 'ok': False},
-                status=status.HTTP_401_UNAUTHORIZED
-            )
-
         # Validate rating value
         rating = int(data.get('rating', 0))  # Default to 0 if rating is not provided
         if rating > 5 or rating < 0:
@@ -403,8 +395,6 @@ class ProductViewSet(ViewSet):
         product_ids = data['product_ids']
         if not product_ids:
             return Response({"result": '', 'error': 'No product_ids', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
-        if not user.is_authenticated:
-            return Response({"result": '', 'error': 'Unauthorized', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
         if user.toggle_featured_products(product_ids):
             return Response({"result": "Products successful feature or canceled", 'ok': True},
                             status=status.HTTP_200_OK)
@@ -418,11 +408,9 @@ class ProductViewSet(ViewSet):
     )
     def get_featured_products(self, request):
         user = request.user
-        if user.is_authenticated:
-            products = Product.objects.filter(featured=user)
-            serializer = ProductSerializer(products, many=True, context={'request': request})
-            return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
-        return Response({"result": '', 'error': 'Unauthorized', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
+        products = Product.objects.filter(featured=user)
+        serializer = ProductSerializer(products, many=True, context={'request': request})
+        return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         manual_parameters=[
@@ -592,8 +580,6 @@ class CheckPromoCodeView(ViewSet):
 
 
 class OrderViewSet(ViewSet):
-    permission_classes = [IsAuthenticated]
-
     @swagger_auto_schema(
         request_body=CreatedOrderSerializer(),
         responses={201: OrderSerializer()},

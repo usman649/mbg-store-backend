@@ -73,16 +73,11 @@ class UserViewSet(ViewSet):
     )
     def auth_me(self, request):
         user = request.user
-        if user.is_authenticated:
-            user = User.objects.filter(id=user.id).first()
-            if not user:
-                return Response({'result': '', 'error': 'Invalid access_token ', 'ok': False},
-                                status=status.HTTP_401_UNAUTHORIZED)
-
-            return Response({'result': UserGetSerializer(user).data, 'ok': True}, status=status.HTTP_200_OK)
-        else:
-            return Response({'result': '', 'error': 'User not authenticated', 'ok': False},
+        user = User.objects.filter(id=user.id).first()
+        if not user:
+            return Response({'result': '', 'error': 'Invalid access_token ', 'ok': False},
                             status=status.HTTP_401_UNAUTHORIZED)
+        return Response({'result': UserGetSerializer(user).data, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         operation_description="Delete User",
@@ -95,7 +90,7 @@ class UserViewSet(ViewSet):
         user = request.user
         if user is None:
             return Response({'result': '', 'error': 'User not authenticated', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+                            status=status.HTTP_401_UNAUTHORIZED)
         user_obj = User.objects.filter(id=user.id).first()
         if not user_obj:
             return Response({'result': '', 'error': 'Bad request Invalid access_token', 'ok': False},
@@ -175,21 +170,17 @@ class UserViewSet(ViewSet):
     def user_edit(self, request):
         user = request.user
         data = request.data
-        if user.is_authenticated:
-            user = User.objects.filter(id=user.id).first()
-            if not user:
-                return Response({'result': '', 'error': 'User not found', 'ok': False},
-                                status=status.HTTP_400_BAD_REQUEST)
-            serializer = UserUpdateSerializer(user, data=data, partial=True)
-            if serializer.is_valid():
-                serializer.save()
-                return Response({'result': UserGetSerializer(user).data, 'ok': True}, status=status.HTTP_200_OK)
-            else:
-                return Response({'result': '', 'error': serializer.errors, 'ok': False},
-                                status=status.HTTP_400_BAD_REQUEST)
+        user = User.objects.filter(id=user.id).first()
+        if not user:
+            return Response({'result': '', 'error': 'User not found', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        serializer = UserUpdateSerializer(user, data=data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({'result': UserGetSerializer(user).data, 'ok': True}, status=status.HTTP_200_OK)
         else:
-            return Response({'result': '', 'error': 'User not authenticated or Invalid access_token', 'ok': False},
-                            status=status.HTTP_401_UNAUTHORIZED)
+            return Response({'result': '', 'error': serializer.errors, 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
         operation_description='Change Password',
