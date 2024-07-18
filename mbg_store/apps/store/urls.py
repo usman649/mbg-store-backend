@@ -16,8 +16,8 @@ urlpatterns = [
     path('store/products/popular/', ProductViewSet.as_view({'get': 'get_popular_products'})),
     path('store/products/<int:pk>/', ProductViewSet.as_view({'get': 'retrieve'})),
     path('store/products/same_products/<int:pk>/', ProductViewSet.as_view({'get': 'get_same_product'})),
-    path('store/products/feature/', ProductViewSet.as_view({'post': 'featured_add_or_update'})),
-    path('store/products/feature-list/', ProductViewSet.as_view({'get': 'get_featured_products'})),
+    path('store/products/feature/', ProductViewSet.as_view({'post': 'featured_add_or_update'}), name='featured-add'),
+    path('store/products/feature-list/', ProductViewSet.as_view({'get': 'get_featured_products'}), name='featured-list'),
     path('store/products/check/', ProductViewSet.as_view({'post': 'check_products_availability'})),
     path('store/products/most-viewed/', ProductViewSet.as_view({'get': 'most_viewed_products'})),
 
@@ -28,11 +28,11 @@ urlpatterns = [
     path('store/comments/<int:pk>/', ProductViewSet.as_view({'get': 'get_comments'})),
 
     path('store/order/', OrderViewSet.as_view({'post': 'create'}), name='order-create'),
-    path('store/order/canceled/<int:pk>/', OrderViewSet.as_view({'get': 'canceled'})),
-    path('store/orders/', OrderViewSet.as_view({'get': 'get_order_list'})),
-    path('store/orders/last/', OrderViewSet.as_view({'get': 'get_last_order'})),
-    path('store/order/<int:pk>/', OrderViewSet.as_view({'get': 'get_order_item'})),
-    path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}))
+    path('store/order/canceled/<int:pk>/', OrderViewSet.as_view({'get': 'canceled'}), name='order-canceled'),
+    path('store/orders/', OrderViewSet.as_view({'get': 'get_order_list'}),name='order-list' ),
+    path('store/orders/last/', OrderViewSet.as_view({'get': 'get_last_order'}), name='order-last'),
+    path('store/order/<int:pk>/', OrderViewSet.as_view({'get': 'get_order_item'}), name='get-order-item'),
+    path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}), name='order-info'),
 
 ]
 
