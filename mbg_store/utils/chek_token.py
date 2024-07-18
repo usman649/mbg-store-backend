@@ -11,4 +11,4 @@ def validate_token(token):
     user_id = decode_jwt_token(token.split()[1]).get('user_id', None)
     if user_id is None:
         return
-    return
+    return decode_jwt_token(token.split()[1])
