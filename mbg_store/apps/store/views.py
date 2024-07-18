@@ -2,7 +2,7 @@ import numpy as np
 from django.db.models import Q, F
 
 from datetime import datetime
-
+from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models import Q, F, Sum, Count
 from django.core.paginator import Paginator
 from drf_yasg import openapi
@@ -274,25 +274,13 @@ class ProductViewSet(ViewSet):
     )
     def filter_products_name(self, request):
         queryset = request.query_params.get('q')
-        if queryset:
-            name_products = BasicProduct.objects.values_list('name', flat=True)
-            name_stores = Store.objects.values_list('brand_name', flat=True)
-            array_products = np.array(list(name_products) + list(name_stores))
 
-            vectorized_product = np.vectorize(search_similar_product)
-            results = vectorized_product(array_products, queryset)
-            filtered_products = np.array([result for result in results if result is not None])
+        products = BasicProduct.objects.annotate(similarity_uz=TrigramSimilarity('name_uz', queryset)).filter(
+            Q(similarity_uz__gte=0.03)).order_by('-similarity_uz').values_list('name_uz', flat=True)[:10]
 
-            if list(filtered_products):
-                unique_product_name = filtered_products[:, 0]
-                unique_name, indices = np.unique(unique_product_name, return_index=True)
-
-                unique_products = filtered_products[indices]
-                sorted_products = unique_products[np.argsort(unique_products[:, 1].astype(float))][::-1][:10]
-                products = sorted_products[:, 0]
-                return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
-
-        return Response({"result": [], 'ok': True}, status=status.HTTP_200_OK)
+        products_ru = BasicProduct.objects.annotate(similarity_ru=TrigramSimilarity('name_ru', queryset)).filter(
+            Q(similarity_ru__gte=0.03)).order_by('-similarity_ru').values_list('name_ru', flat=True)[:10]
+        return Response({"result": list(products_ru or products), 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         responses={200: ProductSerializer()},
