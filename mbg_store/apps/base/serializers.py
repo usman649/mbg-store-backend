@@ -57,4 +57,4 @@ class PartnerSerializer(serializers.ModelSerializer):
 class DeleteButtonSerializer(serializers.ModelSerializer):
     class Meta:
         model = DeleteButton
-        fields = ['id', 'is_deleted_button']
+        fields = ['id', 'delete_button']

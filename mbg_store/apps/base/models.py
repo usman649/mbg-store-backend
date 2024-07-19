@@ -75,7 +75,7 @@ class Partner(SoftDelete):
 
 
 class DeleteButton(models.Model):
-    is_deleted_button = models.BooleanField(default=True)
+    delete_button = models.BooleanField(default=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

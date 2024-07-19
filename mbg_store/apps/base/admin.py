@@ -44,5 +44,5 @@ class PartnerAdmin(CustomModelAdmin):
 
 @admin.register(DeleteButton)
 class DeleteButtonAdmin(CustomModelAdmin):
-    list_display = ('id', 'created_at')
+    list_display = ('id', 'created_at', 'delete_button')
     list_display_links = ('id',)

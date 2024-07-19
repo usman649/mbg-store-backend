@@ -83,7 +83,7 @@ class BaseViewSet(ViewSet):
             , 'ok': True}, status=status.HTTP_200_OK)
 
 
-@api_view(http_method_names=['GET'])
-def is_deleted_button(request):
+@api_view(['GET'])
+def delete_button(request):
     button = DeleteButton.objects.last()
     return Response({'result': DeleteButtonSerializer(button).data, 'ok': True}, status=status.HTTP_200_OK)
