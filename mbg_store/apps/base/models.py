@@ -72,3 +72,13 @@ class Partner(SoftDelete):
 
     def __str__(self):
         return self.partner_name
+
+
+class DeleteButton(models.Model):
+    is_deleted_button = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return 'button'

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import FAQ, AboutUs, Banner, Partner
+from .models import FAQ, AboutUs, Banner, Partner, DeleteButton
 from django.conf import settings
 
 
@@ -52,3 +52,9 @@ class PartnerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Partner
         fields = ['partner_name', 'logo']
+
+
+class DeleteButtonSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DeleteButton
+        fields = ['id', 'is_deleted_button']

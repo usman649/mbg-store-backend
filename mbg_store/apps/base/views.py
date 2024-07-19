@@ -4,9 +4,11 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
-from .models import FAQ, AboutUs, Banner, Partner
-from .serializers import FAQSerializer, AboutUsSerializer, BannerSerializer, PartnerSerializer
+from .models import FAQ, AboutUs, Banner, Partner, DeleteButton
+from .serializers import FAQSerializer, AboutUsSerializer, BannerSerializer, PartnerSerializer, DeleteButtonSerializer
 from ..store.models import Product, Store, Order
+
+from rest_framework.decorators import api_view
 
 
 class BaseViewSet(ViewSet):
@@ -79,3 +81,9 @@ class BaseViewSet(ViewSet):
                 'orders_count': orders_count
             }
             , 'ok': True}, status=status.HTTP_200_OK)
+
+
+@api_view(http_method_names=['GET'])
+def is_deleted_button(request):
+    button = DeleteButton.objects.last()
+    return Response({'result': DeleteButtonSerializer(button).data, 'ok': True}, status=status.HTTP_200_OK)

@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from .models import AboutUs
-from .models import FAQ, Visitor, Banner, Partner
+from .models import FAQ, Visitor, Banner, Partner, DeleteButton
 from ..abstract.DeletedAtFilter_admins import CustomModelAdmin
 
 
@@ -40,3 +40,9 @@ class PartnerAdmin(CustomModelAdmin):
     list_display_links = ('id', 'partner_name')
     list_filter = ('is_published',)
     search_fields = ('id', 'partner_name')
+
+
+@admin.register(DeleteButton)
+class DeleteButtonAdmin(CustomModelAdmin):
+    list_display = ('id', 'created_at')
+    list_display_links = ('id',)
