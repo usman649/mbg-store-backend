@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from apps.authentication.models import User
-
+from django.core.exceptions import ValidationError
 from django.db import models
 from .shipping.models import ShippingAddress
 from .utils import generate_promo_code
@@ -158,6 +158,11 @@ class Product(SoftDelete):
         else:
             self.discount_price = self.price
         super().save(*args, **kwargs)
+
+    def clean(self):
+        super().clean()
+        if not self.product.is_verified:
+            raise ValidationError(f"The BasicProduct '{self.product.name}' is not verified.")
 
     class Meta:
         verbose_name = "Product"
