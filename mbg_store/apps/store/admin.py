@@ -72,7 +72,7 @@ class ProductAdmin(CustomModelAdmin):
     list_filter = ('category', 'is_active')
 
     def save_model(self, request, obj, form, change):
-        basic_product = BasicProduct.objects.filter(id=obj.product_id).filter()
+        basic_product = BasicProduct.objects.filter(id=obj.product_id).first()
         if basic_product.is_verified:
             obj.name = basic_product.name
             obj.name_uz = basic_product.name_uz
