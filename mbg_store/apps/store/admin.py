@@ -1,4 +1,7 @@
 from django.contrib import admin
+from django import forms
+from django.core.exceptions import ValidationError
+
 from .models import Store, Product, Order, OrderItem, Category, ProductImage, PromoCode, ProductComment, CommentImage, \
     BasicProduct, ProductCommentAnswer
 from ..abstract.DeletedAtFilter_admins import CustomModelAdmin
@@ -28,27 +31,36 @@ class BasicProductAdmin(CustomModelAdmin):
 
     def save_model(self, request, obj, form, change):
         all_products = Product.objects.filter(product_id=obj.id)
-        try:
-            if change:
-                all_products.update(
-                    name=form.cleaned_data['name'],
-                    name_uz=form.cleaned_data['name_uz'],
-                    name_ru=form.cleaned_data['name_ru'],
-                    category=form.cleaned_data['category'],
-                    description=form.cleaned_data['description'],
-                    description_uz=form.cleaned_data['description_uz'],
-                    description_ru=form.cleaned_data['description_ru'],
-                    amount_type=form.cleaned_data['amount_type'],
-                    amount_type_uz=form.cleaned_data['amount_type_uz'],
-                    amount_type_ru=form.cleaned_data['amount_type_ru']
-                )
-            obj.save()
-        except Exception:
-            pass
+        if change:
+            all_products.update(
+                name=form.cleaned_data['name'],
+                name_uz=form.cleaned_data['name_uz'],
+                name_ru=form.cleaned_data['name_ru'],
+                category=form.cleaned_data['category'],
+                description=form.cleaned_data['description'],
+                description_uz=form.cleaned_data['description_uz'],
+                description_ru=form.cleaned_data['description_ru'],
+                amount_type=form.cleaned_data['amount_type'],
+                amount_type_uz=form.cleaned_data['amount_type_uz'],
+                amount_type_ru=form.cleaned_data['amount_type_ru']
+            )
+        obj.save()
 
+
+class ProductAdminForm(forms.ModelForm):
+    class Meta:
+        model = Product
+        fields = '__all__'
+
+    def clean_product(self):
+        product = self.cleaned_data.get('product')
+        if not getattr(product, 'is_verified', False):
+            raise ValidationError("The associated BasicProduct is not verified.")
+        return product
 
 @admin.register(Product)
 class ProductAdmin(CustomModelAdmin):
+    form = ProductAdminForm
     list_display = (
         'id', 'name', 'store', 'category', 'price', 'discount_price', 'available', 'rating', 'view_count', 'is_active',
         "deleted_at")
@@ -60,7 +72,7 @@ class ProductAdmin(CustomModelAdmin):
     list_filter = ('category', 'is_active')
 
     def save_model(self, request, obj, form, change):
-        basic_product = BasicProduct.objects.get(id=obj.product_id)
+        basic_product = BasicProduct.objects.filter(id=obj.product_id).filter()
         if basic_product.is_verified:
             obj.name = basic_product.name
             obj.name_uz = basic_product.name_uz
