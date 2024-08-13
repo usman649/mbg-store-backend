@@ -11,6 +11,10 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 from datetime import timedelta
 from pathlib import Path
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -19,12 +23,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-l&&ww*q^mawmin_cpatt^^nn-884tyykl7+fsczss+$dl8i6oq'
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-l&&ww*q^mawmin_cpatt^^nn-884tyykl7+fsczss+$dl8i6oq')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = int(os.getenv('DEBUG', 1))
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '127.0.0.1').split(',')
 
 # Application definition
 
@@ -112,12 +116,20 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'mbg_store',
-        'USER': 'doadmin',
-        'PASSWORD': 'AVNS_R19n7uUKv-zAGGs7nXN',
-        'HOST': 'dev-do-user-11936477-0.c.db.ondigitalocean.com',
-        'PORT': 25060,
+        'NAME': os.getenv('DB_NAME', 'default'),
+        'USER': os.getenv('DB_USER', 'default'),
+        'PASSWORD': os.getenv('DB_PASSWORD', 'default'),
+        'HOST': os.getenv('DB_HOST', 'localhost'),
+        'PORT': os.getenv('DB_PORT', 5432),
     }
+    # 'default': {
+    #     'ENGINE': 'django.db.backends.postgresql',
+    #     'NAME': 'mbg_store',
+    #     'USER': 'doadmin',
+    #     'PASSWORD': 'AVNS_R19n7uUKv-zAGGs7nXN',
+    #     'HOST': 'dev-do-user-11936477-0.c.db.ondigitalocean.com',
+    #     'PORT': 25060,
+    # }
 }
 
 # Password validation
@@ -162,7 +174,7 @@ USE_TZ = False
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
 
 STATIC_URL = 'static/'
-STATIC_ROOT = 'staticfiles'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -178,8 +190,8 @@ REST_FRAMEWORK = {
 }
 
 JWT_USE = True
-ACCESS_TOKEN_LIFETIME = timedelta(days=7)
-REFRESH_TOKEN_LIFETIME = timedelta(days=14)
+ACCESS_TOKEN_LIFETIME = timedelta(days=int(os.getenv('ACCESS_TOKEN_LIFETIME_DAYS', 7)))
+REFRESH_TOKEN_LIFETIME = timedelta(days=int(os.getenv('REFRESH_TOKEN_LIFETIME_DAYS', 14)))
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': ACCESS_TOKEN_LIFETIME,
@@ -224,10 +236,17 @@ if DEBUG is True:
     DEFAULT_FILE_STORAGE = 'config.storage_backends.MediaStorage'
 
 # Payment
-SERVICE_ID = 34007
-MERCHANT_ID = 26028
-SECRET_KEY = 'J5LR2jvIAmA8n'
+# SERVICE_ID = 34007
+# MERCHANT_ID = 26028
+# SECRET_KEY = 'J5LR2jvIAmA8n'
+#
+# PASSWORD_ESKIZ = 'C2dMnAFWy9bNsHzdLZSu4Z4y4Ekee5kNCQhkgK95'
+# EMAIL_ESKIZ = 'odiljondeveloper@gmail.com'
 
-PASSWORD_ESKIZ = 'C2dMnAFWy9bNsHzdLZSu4Z4y4Ekee5kNCQhkgK95'
-EMAIL_ESKIZ = 'odiljondeveloper@gmail.com'
+SERVICE_ID = os.getenv('SERVICE_ID', 1)
+MERCHANT_ID = os.getenv('MERCHANT_ID', 1)
+SECRET_KEY = os.getenv('SECRET_KEY', 'default')
+
+PASSWORD_ESKIZ = os.getenv('PASSWORD_ESKIZ', 'default')
+EMAIL_ESKIZ = os.getenv('EMAIL_ESKIZ', 'default')
 
