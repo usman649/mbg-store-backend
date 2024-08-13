@@ -9,7 +9,7 @@ from utils.send_notifications import send_sms
 
 
 def validate_uz_number(value):
-    if re.match('^\+998\d{9}$', value):
+    if re.match(r'^\+998\d{9}$', value):
         return value
     else:
         raise ValidationError("Iltimos O'zbekiston telefon raqamini kiriting!")
