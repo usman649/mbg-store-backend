@@ -280,7 +280,8 @@ class ProductViewSet(ViewSet):
 
         products_ru = BasicProduct.objects.annotate(similarity_ru=TrigramSimilarity('name_ru', queryset)).filter(
             Q(similarity_ru__gte=0.03)).order_by('-similarity_ru').values_list('name_ru', flat=True)[:10]
-        return Response({"result": list(products_ru or products), 'ok': True}, status=status.HTTP_200_OK)
+        combined_products = list(set(products_ru).union(set(products)))
+        return Response({"result": combined_products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         responses={200: ProductSerializer()},
