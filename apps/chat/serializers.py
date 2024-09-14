@@ -15,7 +15,8 @@ class RoomSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        data['messages'] = MessageSerializer(Message.objects.filter(room_id=instance.id), many=True).data
+        data['messages'] = MessageSerializer(Message.objects.filter(room_id=instance.id), context=self.context,
+                                             many=True).data
         return data
 
 
@@ -34,5 +35,6 @@ class SupportSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        data['files'] = SupportFileSerializer(SupportFile.objects.filter(support_id=instance.id), many=True).data
+        data['files'] = SupportFileSerializer(SupportFile.objects.filter(support_id=instance.id), context=self.context,
+                                              many=True).data
         return data

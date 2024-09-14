@@ -75,7 +75,7 @@ class CommentSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data['answers'] = CommentAnswerSerializer(ProductCommentAnswer.objects.filter(comment_answers=instance),
-                                                  many=True).data
+                                                  context=self.context, many=True).data
         return data
 
 
@@ -276,7 +276,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        data['product'] = ProductSerializer(instance.product).data
+        data['product'] = ProductSerializer(instance.product, context=self.context).data
         return data
 
 
@@ -290,9 +290,9 @@ class OrderDetailSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['order_items'] = OrderItemSerializer(
-            OrderItem.objects.filter(order_id=instance.id), many=True).data
-        representation['promo_code'] = PromoCodeSerializer(instance.promo_code).data
-        representation['delivery_address'] = ShippingSerializer(instance.delivery_address).data
+            OrderItem.objects.filter(order_id=instance.id), many=True, context=self.context).data
+        representation['promo_code'] = PromoCodeSerializer(instance.promo_code, context=self.context).data
+        representation['delivery_address'] = ShippingSerializer(instance.delivery_address, context=self.context).data
         return representation
 
 

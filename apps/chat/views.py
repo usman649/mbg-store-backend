@@ -20,7 +20,7 @@ class RoomViewSet(ViewSet):
         room = Room.objects.filter(user=request.user).first()
         if room is None:
             data['user'] = request.user.id
-            serializer = RoomSerializer(data=data)
+            serializer = RoomSerializer(data=data, context={"request": request})
             if serializer.is_valid():
                 serializer.save()
                 return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
@@ -30,9 +30,9 @@ class RoomViewSet(ViewSet):
         elif not room.status:
             room.status = True
             room.save(update_fields=['status'])
-            return Response({'result': RoomSerializer(room).data, 'ok': True}, status=status.HTTP_200_OK)
+            return Response({'result': RoomSerializer(room, context={"request": request}).data, 'ok': True}, status=status.HTTP_200_OK)
         else:
-            return Response({'result': RoomSerializer(room).data, 'ok': True}, status=status.HTTP_200_OK)
+            return Response({'result': RoomSerializer(room, context={"request": request}).data, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         request_body=MessageSerializer(),
@@ -47,7 +47,7 @@ class RoomViewSet(ViewSet):
         data['user'] = request.user.id
         data['room'] = room.id
         data['is_answered'] = False
-        serializer = MessageSerializer(data=data)
+        serializer = MessageSerializer(data=data, context={"request": request})
         if serializer.is_valid():
             serializer.save()
             return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_201_CREATED)
@@ -64,7 +64,7 @@ class RoomViewSet(ViewSet):
             return Response({'result': '', 'error': 'Room Not Found', 'ok': True}, status=status.HTTP_401_UNAUTHORIZED)
 
         else:
-            return Response({'result': RoomSerializer(room).data, 'ok': True}, status=status.HTTP_200_OK)
+            return Response({'result': RoomSerializer(room, context={"request": request}).data, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         responses={200: 'Add Message'},
@@ -86,7 +86,7 @@ class SupportViewSet(ViewSet):
         data = request.data.copy()
         files = request.FILES.getlist('files')
         data['user'] = request.user.id
-        serializer = SupportSerializer(data=data)
+        serializer = SupportSerializer(data=data, context={"request": request})
         if serializer.is_valid():
             support_instance = serializer.save()
             if files:
@@ -104,5 +104,5 @@ class SupportViewSet(ViewSet):
     )
     def list(self, request):
         support = Support.objects.filter(user_id=request.user.id).order_by('-created_at', 'type')
-        return Response({'result': SupportSerializer(support, many=True).data,
+        return Response({'result': SupportSerializer(support, many=True, context={"request": request}).data,
                          'ok': True}, status=status.HTTP_200_OK)

@@ -564,7 +564,7 @@ class CheckPromoCodeView(ViewSet):
                 return Response({'result': '', 'error': promo_code['response'], 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
             else:
-                return Response({'result': PromoCodeSerializer(promo_code["data"]).data, 'ok': True},
+                return Response({'result': PromoCodeSerializer(promo_code["data"], context={"request": request}).data, 'ok': True},
                                 status=status.HTTP_200_OK)
 
 
@@ -578,13 +578,13 @@ class OrderViewSet(ViewSet):
     def create(self, request):
         data = request.data
         user = request.user
-        serializer_data = CreatedOrderSerializer(data=data)
+        serializer_data = CreatedOrderSerializer(data=data, context={"request": request})
         if not serializer_data.is_valid():
             return Response({'result': '', "error": serializer_data.errors, 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
         serializer_data.validated_data['user'] = user.id
         promocode = serializer_data.validated_data.get('promocode' or None)
-        serializer = OrderSerializer(data=serializer_data.validated_data)
+        serializer = OrderSerializer(data=serializer_data.validated_data, context={"request": request})
         if not serializer.is_valid():
             return Response({'result': '', "error": serializer_data.errors, 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
@@ -634,7 +634,7 @@ class OrderViewSet(ViewSet):
         if order.status == 0:
             order.status = 8
             order.save(update_fields=['status'])
-            return Response({'result': OrderSerializer(order).data, 'ok': True}, status=status.HTTP_200_OK)
+            return Response({'result': OrderSerializer(order, context={"request": request}).data, 'ok': True}, status=status.HTTP_200_OK)
         return Response({'result': '', 'error': "The order cannot be cancelled ", 'ok': False},
                         status=status.HTTP_400_BAD_REQUEST)
 
@@ -645,7 +645,7 @@ class OrderViewSet(ViewSet):
     def get_order_item(self, request, pk):
         order = Order.objects.filter(id=pk, user_id=request.user.id).first()
         if order:
-            serializer = OrderDetailSerializer(order)
+            serializer = OrderDetailSerializer(order, context={"request": request})
             return Response(
                 data={'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK
             )
@@ -681,7 +681,7 @@ class OrderViewSet(ViewSet):
     def get_last_order(self, request):
         orders = Order.objects.filter(user=request.user).order_by('-created_at').first()
         if orders:
-            serializer = OrderDetailSerializer(orders)
+            serializer = OrderDetailSerializer(orders, context={"request": request})
             return Response({'response': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
         else:
             return Response({'response': '', 'error': 'Order not found', 'ok': False},
