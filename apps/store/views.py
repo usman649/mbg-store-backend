@@ -188,7 +188,7 @@ class ProductViewSet(ViewSet):
     )
     def filter_(self, request):
         sort = request.GET.get('sort')
-        serializer = ProductFilterSerializer(data=request.data)
+        serializer = ProductFilterSerializer(data=request.data, context={'request':request})
         serializer.is_valid(raise_exception=True)
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
