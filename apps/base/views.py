@@ -37,10 +37,18 @@ class BaseViewSet(ViewSet):
             data={'result': serializer.data, 'ok': True, }, status=status.HTTP_200_OK
         )
 
-    @swagger_auto_schema(responses={200: BannerSerializer()}, tags=['Base'])
+    @swagger_auto_schema(
+        responses={200: BannerSerializer()},
+        manual_parameters=[
+            openapi.Parameter('type', openapi.IN_QUERY, description="Banner type", type=openapi.TYPE_STRING),
+        ],
+        tags=['Base'])
     def list_banners(self, request):
-        banners = Banner.objects.filter(is_published=True)
-
+        queryset = request.query_params.get('type')
+        if queryset is not None and queryset == 'web':
+            banners = Banner.objects.filter(is_published=True, is_web=True)
+        else:
+            banners = Banner.objects.filter(is_published=True)
         return Response(
             {'result': BannerSerializer(banners, many=True, context={'request': request}).data, 'ok': True}
 

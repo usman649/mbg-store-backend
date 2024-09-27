@@ -59,6 +59,7 @@ class Banner(SoftDelete):
     name = models.CharField(max_length=150)
     link = models.URLField()
     image = models.ImageField(upload_to='banner_image/')
+    is_web = models.BooleanField(default=False)
     is_published = models.BooleanField(default=True)
 
     def __str__(self):
