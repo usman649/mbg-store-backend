@@ -48,7 +48,7 @@ class BaseViewSet(ViewSet):
         if queryset is not None and queryset == 'web':
             banners = Banner.objects.filter(is_published=True, is_web=True)
         else:
-            banners = Banner.objects.filter(is_published=True)
+            banners = Banner.objects.filter(is_published=True, is_web=False)
         return Response(
             {'result': BannerSerializer(banners, many=True, context={'request': request}).data, 'ok': True}
 
