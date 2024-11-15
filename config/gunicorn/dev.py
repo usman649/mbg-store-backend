@@ -7,6 +7,6 @@ bind = '0.0.0.0:8003'
 reload = False
 accesslog = errorlog = f'/var/log/gunicorn/{project_name}-dev.log'
 capture_output = True
-pidfile = f'/var/run/gunicorn/{project_name}-dev.pid'
+# pidfile = f'/var/run/gunicorn/{project_name}-dev.pid'
 # daemon = True
 
