@@ -345,13 +345,13 @@ class CreatedOrderSerializer(serializers.Serializer):
 class BasicProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = BasicProduct
-        fields = ('name', 'category', 'description', 'amount_type', 'barcode', 'is_verified')
+        fields = ('name', 'name_uz', 'name_ru', 'category', 'description', 'amount_type', 'barcode', 'is_verified')
 
 
 class CreateProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = (
-            'store', 'category', 'product', 'amount_type', 'name', 'price', 'entry_price',
+            'store', 'category', 'product', 'amount_type', 'name', 'name_uz', 'name_ru', 'price', 'entry_price',
             'discount_price', 'number_of_sales', 'available', 'discount', 'description', 'barcode',
         )
