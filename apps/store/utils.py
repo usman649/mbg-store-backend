@@ -153,7 +153,7 @@ def create_product_for_xlsx(data, store):
             max_row -= 1
     valid_objects = []
     for row_ in range(2, max_row + 1):
-        barcode = wb_active.cell(column=10, row=row_).value
+        barcode = wb_active.cell(column=11, row=row_).value
         basic_product = BasicProduct.objects.filter(barcode=barcode, is_verified=True).last()
         if not basic_product:
             continue
@@ -163,20 +163,21 @@ def create_product_for_xlsx(data, store):
             'category': int(basic_product.category_id),
             'product': basic_product.id,
             'amount_type': basic_product.amount_type,
-            'name': wb_active.cell(column=2, row=row_).value,
-            'price': wb_active.cell(column=3, row=row_).value,
-            'entry_price': wb_active.cell(column=4, row=row_).value,
-            'discount_price': wb_active.cell(column=5, row=row_).value,
-            'number_of_sales': wb_active.cell(column=6, row=row_).value,
-            'available': wb_active.cell(column=7, row=row_).value,
-            'discount': wb_active.cell(column=8, row=row_).value,
-            'description': wb_active.cell(column=9, row=row_).value or '?',
-            'barcode': wb_active.cell(column=10, row=row_).value
+            'name': basic_product.name,
+            'name_uz': basic_product.name_uz,
+            'name_ru': basic_product.name_ru,
+            'price': wb_active.cell(column=4, row=row_).value,
+            'entry_price': wb_active.cell(column=5, row=row_).value,
+            'discount_price': wb_active.cell(column=6, row=row_).value,
+            'number_of_sales': wb_active.cell(column=7, row=row_).value,
+            'available': wb_active.cell(column=8, row=row_).value,
+            'discount': wb_active.cell(column=9, row=row_).value,
+            'description': wb_active.cell(column=10, row=row_).value or '?',
+            'barcode': wb_active.cell(column=11, row=row_).value
         }
         serializer = CreateProductSerializer(data=new_product)
-        if not serializer.is_valid():
-            continue
-        valid_objects.append(Product(**serializer.validated_data))
+        if serializer.is_valid():
+            valid_objects.append(Product(**serializer.validated_data))
     Product.objects.bulk_create(valid_objects)
     return True
 
@@ -197,14 +198,15 @@ def create_base_product_for_xlsx(data):
     valid_objects = []
     for row_ in range(2, max_row + 1):
         new_product = {'name': wb_active.cell(column=2, row=row_).value}
-        new_product.update({'category': int(wb_active.cell(column=3, row=row_).value)})
-        new_product.update({'description': wb_active.cell(column=4, row=row_).value or '?'})
-        new_product.update({'amount_type': wb_active.cell(column=5, row=row_).value})
-        new_product.update({'barcode': wb_active.cell(column=6, row=row_).value})
+        new_product.update({'name_uz': wb_active.cell(column=2, row=row_).value})
+        new_product.update({'name_ru': wb_active.cell(column=3, row=row_).value})
+        new_product.update({'category': int(wb_active.cell(column=4, row=row_).value)})
+        new_product.update({'description': wb_active.cell(column=5, row=row_).value or '?'})
+        new_product.update({'amount_type': wb_active.cell(column=6, row=row_).value})
+        new_product.update({'barcode': wb_active.cell(column=7, row=row_).value})
         new_product.update({'is_verified': True})
         serializer = BasicProductSerializer(data=new_product)
-        if not serializer.is_valid():
-            continue
-        valid_objects.append(BasicProduct(**serializer.validated_data))
+        if serializer.is_valid():
+            valid_objects.append(BasicProduct(**serializer.validated_data))
     BasicProduct.objects.bulk_create(valid_objects)
     return True
