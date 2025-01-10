@@ -340,3 +340,18 @@ class CreatedOrderSerializer(serializers.Serializer):
     delivery_price = serializers.FloatField(required=False, allow_null=True)
     promocode = serializers.CharField(required=False, allow_blank=True)
     delivery_address = serializers.IntegerField(required=False)
+
+
+class BasicProductSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BasicProduct
+        fields = ('name', 'category', 'description', 'amount_type', 'barcode', 'is_verified')
+
+
+class CreateProductSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Product
+        fields = (
+            'store', 'category', 'product', 'amount_type', 'name', 'price', 'entry_price',
+            'discount_price', 'number_of_sales', 'available', 'discount', 'description', 'barcode',
+        )
