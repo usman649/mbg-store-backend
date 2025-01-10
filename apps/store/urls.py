@@ -1,6 +1,6 @@
 from django.urls import path
 from rest_framework import routers
-from .views import StoreViewSet, ProductViewSet, CheckPromoCodeView, OrderViewSet, CategoryViewSet
+from .views import StoreViewSet, ProductViewSet, CheckPromoCodeView, OrderViewSet, CategoryViewSet, AddProduct
 
 router = routers.DefaultRouter()
 
@@ -34,6 +34,7 @@ urlpatterns = [
     path('store/order/<int:pk>/', OrderViewSet.as_view({'get': 'get_order_item'}), name='get-order-item'),
     path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}), name='order-info'),
 
+    path('store/create/product_xlsx/', AddProduct.as_view({'post': 'add_product'}), name='add-product'),
 ]
 
 urlpatterns += router.urls

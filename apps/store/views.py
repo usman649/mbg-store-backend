@@ -732,3 +732,44 @@ class OrderViewSet(ViewSet):
                                   'ok': True}, status=status.HTTP_200_OK)
 
         return Response(data={'result': 0, 'ok': True}, status=status.HTTP_200_OK)
+
+
+class AddProduct(ViewSet):
+    @swagger_auto_schema(
+        operation_summary='Add Product for telegram bot',
+        operation_description='Add Product Information',
+        tags=['AddProduct']
+    )
+    def add_product(self, request):
+        import os
+        from django.core.files.storage import FileSystemStorage
+        from .models import Store
+        from .utils import create_product_for_xlsx, create_base_product_for_xlsx
+
+        type_ = request.data.get('type')
+        if not type_ or type_ not in ('product', 'base_product'):
+            Response(
+                data={'response': '', 'error': 'Type not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+        store = Store.objects.filter(telegram_id=request.data.get('telegram_id')).first()
+        if not store:
+            return Response(
+                data={'response': '', 'error': 'Store not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+        file = request.FILES['file']
+        os.makedirs(name='./media/xlsx_products/', exist_ok=True)
+        fs = FileSystemStorage(location='./media/xlsx_products/')
+        if file.name in os.listdir('./media/xlsx_products/'):
+            os.remove('./media/xlsx_products/' + file.name)
+        fs.save(file.name, file)
+
+        result = None
+        if type_ == 'product':
+            result = create_product_for_xlsx(file.name, store=store)
+        elif type_ == 'base_product':
+            result = create_base_product_for_xlsx(file.name)
+
+        if not result:
+            return Response(data={'result': '', 'error': 'Product not created', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(data={'result': 'Mahsulotlar muvaffaqiyatli yuklandi'}, status=status.HTTP_200_OK)
