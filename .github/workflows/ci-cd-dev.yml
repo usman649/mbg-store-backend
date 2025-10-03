@@ -45,7 +45,7 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -H $HOST >> ~/.ssh/known_hosts
 
-          ssh -i ssh_key $USERNAME@$HOST << 'EOF'
+          ssh -i ssh_key ${{secrets.USERNAME}}@${{secrets.HOST}} << 'EOF'
             set -e
             cd /home/ubuntu/dev/mbg-store-backend
             git pull origin dev
@@ -53,6 +53,6 @@ jobs:
             pip install -r requirements.txt
             python3 manage.py migrate
             python3 manage.py collectstatic --noinput
-            echo "${PASSWORD}" | sudo -S systemctl restart mbgstore_dev.service
+            echo "${{secrets.PASSWORD}}" | sudo -S systemctl restart mbgstore_dev.service
             echo "Deployment successful"
           EOF
