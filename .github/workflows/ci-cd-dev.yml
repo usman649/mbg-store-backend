@@ -34,25 +34,32 @@ jobs:
     steps:
       - name: Deploy to Development Server
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           HOST: ${{ secrets.HOST }}
           USERNAME: ${{ secrets.USERNAME }}
           PASSWORD: ${{ secrets.PASSWORD }}
-          PROJECT_NAME: ${{ secrets.PROJECT_NAME }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "${SSH_PRIVATE_KEY}" > ssh_key
-          chmod 600 ssh_key
-          mkdir -p ~/.ssh
-          ssh-keyscan -H $HOST >> ~/.ssh/known_hosts
-
-          ssh -i ssh_key ${{secrets.USERNAME}}@${{secrets.HOST}} << 'EOF'
+          sshpass -p "${{ secrets.PASSWORD }}" ssh -o StrictHostKeyChecking=no ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
             set -e
-            cd /home/ubuntu/dev/mbg-store-backend
-            git pull origin dev
+            cd /home/ubuntu/dev/
+            # If a previous backup exists, remove it
+            if [ -d "mbg-store-backend-backup" ]; then
+              rm -rf mbg-store-backend-backup
+              echo "Old backup removed"
+            fi
+
+            # If current project exists, back it up
+            if [ -d "mbg-store-backend-backup" ]; then
+              mv mbg-store-backend mbg-store-backend-backup
+              echo "Backup created: mbg-store-backend-backup"
+            fi
+
+            # Clone fresh code from GitHub
+            git clone -b dev https://${{ secrets.GITHUB_TOKEN }}@github.com/OdiljonPy/mbg-store-backend.git
             source /home/ubuntu/dev/virtualenvs/mbgstore/bin/activate
             pip install -r requirements.txt
             python3 manage.py migrate
             python3 manage.py collectstatic --noinput
-            echo "${{secrets.PASSWORD}}" | sudo -S systemctl restart mbgstore_dev.service
+            echo "${{ secrets.PASSWORD }}" | sudo -S systemctl restart mbgstore_dev.service
             echo "Deployment successful"
           EOF
