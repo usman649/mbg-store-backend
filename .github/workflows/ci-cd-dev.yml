@@ -57,7 +57,8 @@ jobs:
             # Clone fresh code from GitHub
             git clone -b dev https://${{ secrets.GH_TOKEN }}@github.com/OdiljonPy/mbg-store-backend.git
             source /home/ubuntu/dev/virtualenvs/mbgstore/bin/activate
-            pip install -r mbg-store-backend/requirements.txt
+            cd /home/ubuntu/dev/mbg-store-backend/
+            pip install -r requirements.txt
             python3 manage.py migrate
             python3 manage.py collectstatic --noinput
             echo "${{ secrets.PASSWORD }}" | sudo -S systemctl restart mbgstore_dev.service
