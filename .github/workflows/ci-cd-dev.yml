@@ -32,40 +32,34 @@ jobs:
     needs: build
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v3
-
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.x'
-
-      - name: Install Dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
       - name: Deploy to Development Server
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           HOST: ${{ secrets.HOST }}
           USERNAME: ${{ secrets.USERNAME }}
           PASSWORD: ${{ secrets.PASSWORD }}
-          PROJECT_NAME: ${{ secrets.PROJECT_NAME }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
-          echo "${SSH_PRIVATE_KEY}" > ssh_key
-          chmod 600 ssh_key
-          mkdir -p ~/.ssh
-          ssh-keyscan -H $HOST >> ~/.ssh/known_hosts
-          
-          rsync -avz -e "ssh -i ssh_key" --exclude='venv' --exclude='.git' ./ ${{ secrets.USERNAME }}@${{ secrets.HOST }}:/home/zerodev/dev/${{ secrets.PROJECT_NAME }}
-          ssh -i ssh_key ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
+          sshpass -p "${{ secrets.PASSWORD }}" ssh -o StrictHostKeyChecking=no ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
             set -e
-            source /home/zerodev/dev/virtualenvs/${{ secrets.PROJECT_NAME }}/bin/activate
-            cd /home/zerodev/dev/${{ secrets.PROJECT_NAME }}
+            cd /home/ubuntu/dev/
+            # If a previous backup exists, remove it
+            if [ -d "mbg-store-backend-backup" ]; then
+              rm -rf mbg-store-backend-backup
+              echo "Old backup removed"
+            fi
+
+            # If current project exists, back it up
+            if [ -d "mbg-store-backend-backup" ]; then
+              mv mbg-store-backend mbg-store-backend-backup
+              echo "Backup created: mbg-store-backend-backup"
+            fi
+
+            # Clone fresh code from GitHub
+            git clone -b dev https://${{ secrets.GH_TOKEN }}@github.com/OdiljonPy/mbg-store-backend.git
+            source /home/ubuntu/dev/virtualenvs/mbgstore/bin/activate
             pip install -r requirements.txt
             python3 manage.py migrate
             python3 manage.py collectstatic --noinput
-            echo "${{ secrets.PASSWORD }}" | sudo -S systemctl restart ${{ secrets.PROJECT_NAME }}-dev.service
+            echo "${{ secrets.PASSWORD }}" | sudo -S systemctl restart mbgstore_dev.service
             echo "Deployment successful"
           EOF
