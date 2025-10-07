@@ -37,7 +37,7 @@ jobs:
           HOST: ${{ secrets.HOST }}
           USERNAME: ${{ secrets.USERNAME }}
           PASSWORD: ${{ secrets.PASSWORD }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
           sshpass -p "${{ secrets.PASSWORD }}" ssh -o StrictHostKeyChecking=no ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
             set -e
@@ -55,7 +55,7 @@ jobs:
             fi
 
             # Clone fresh code from GitHub
-            git clone -b dev https://${{ secrets.GITHUB_TOKEN }}@github.com/OdiljonPy/mbg-store-backend.git
+            git clone -b dev https://${{ secrets.GH_TOKEN }}@github.com/OdiljonPy/mbg-store-backend.git
             source /home/ubuntu/dev/virtualenvs/mbgstore/bin/activate
             pip install -r requirements.txt
             python3 manage.py migrate
