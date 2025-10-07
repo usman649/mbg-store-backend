@@ -49,7 +49,7 @@ jobs:
             fi
 
             # If current project exists, back it up
-            if [ -d "mbg-store-backend-backup" ]; then
+            if [ -d "mbg-store-backend" ]; then
               mv mbg-store-backend mbg-store-backend-backup
               echo "Backup created: mbg-store-backend-backup"
             fi
