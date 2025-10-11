@@ -73,6 +73,11 @@ class ProductAdmin(CustomModelAdmin):
 
     def save_model(self, request, obj, form, change):
         basic_product = BasicProduct.objects.filter(id=obj.product_id).first()
+
+        if not basic_product.is_verified:
+            self.message_user(request, "The product should be verified.", level=messages.ERROR)
+            return
+
         if basic_product.is_verified:
             obj.name = basic_product.name
             obj.name_uz = basic_product.name_uz
