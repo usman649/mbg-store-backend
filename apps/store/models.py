@@ -159,10 +159,10 @@ class Product(SoftDelete):
             self.discount_price = self.price
         super().save(*args, **kwargs)
 
-    def clean(self):
-        super().clean()
-        if not self.product.is_verified:
-            raise ValidationError(f"The BasicProduct '{self.product.name}' is not verified.")
+    # def clean(self):
+    #     super().clean()
+        # if not self.product.is_verified:
+            # self.add_error(None, f"Hey! The product '{self.product.name}' hasn’t been verified yet. Please verify it first.")
 
     class Meta:
         verbose_name = "Product"

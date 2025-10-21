@@ -276,10 +276,10 @@ class ProductViewSet(ViewSet):
         queryset = request.query_params.get('q')
 
         products = BasicProduct.objects.annotate(similarity_uz=TrigramSimilarity('name_uz', queryset)).filter(
-            Q(similarity_uz__gte=0.03)).order_by('-similarity_uz').values_list('name_uz', flat=True)[:10]
+            Q(similarity_uz__gte=0.06)).order_by('-similarity_uz').values_list('name_uz', flat=True)[:10]
 
         products_ru = BasicProduct.objects.annotate(similarity_ru=TrigramSimilarity('name_ru', queryset)).filter(
-            Q(similarity_ru__gte=0.03)).order_by('-similarity_ru').values_list('name_ru', flat=True)[:10]
+            Q(similarity_ru__gte=0.06)).order_by('-similarity_ru').values_list('name_ru', flat=True)[:10]
         combined_products = list(set(products_ru).union(set(products)))
         return Response({"result": combined_products, 'ok': True}, status=status.HTTP_200_OK)
 
