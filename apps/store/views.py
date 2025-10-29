@@ -174,7 +174,7 @@ class ProductViewSet(ViewSet):
             products_qs = Product.objects.annotate(
                 similarity=TrigramSimilarity('name', query) +
                            TrigramSimilarity('store__brand_name', query)
-            ).filter(similarity__gte=0.06, is_active=True, product__is_verified=True)
+            ).filter(similarity__gte=0.08, is_active=True, product__is_verified=True)
 
             product_ids = list(products_qs.values_list('id', flat=True))
             filters = Q(id__in=product_ids)
