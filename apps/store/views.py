@@ -164,16 +164,34 @@ class ProductViewSet(ViewSet):
     def list(self, request):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
-
         query = request.query_params.get('q', None)
+
         if not str(page).isdigit() or not str(size).isdigit():
             return Response({'response': "", 'error': 'Parameter error', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-        filters = (Q(name__icontains=query) | Q(store__brand_name__icontains=query))
+
         if query:
-            products = get_product(context={"request": request}, page=int(page), filters=filters, page_size=int(size))
+            products_qs = Product.objects.annotate(
+                similarity=TrigramSimilarity('name', query) +
+                           TrigramSimilarity('store__brand_name', query)
+            ).filter(similarity__gte=0.06, is_active=True, product__is_verified=True)
+
+            product_ids = list(products_qs.values_list('id', flat=True))
+            filters = Q(id__in=product_ids)
+
+            products = get_product(
+                context={"request": request},
+                page=int(page),
+                filters=filters,
+                page_size=int(size)
+            )
         else:
-            products = get_product(context={"request": request}, page=int(page), page_size=int(size))
+            products = get_product(
+                context={"request": request},
+                page=int(page),
+                page_size=int(size)
+            )
+
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
