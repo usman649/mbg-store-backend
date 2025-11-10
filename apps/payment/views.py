@@ -33,6 +33,17 @@ class PaymentView(ViewSet):
         order = Order.objects.filter(id=data['merchant_trans_id']).first()
         order.status = 1
         order.save(update_fields=['status'])
+
+        message = (
+            f"💸 <b>Новая оплата!</b>\n\n"
+            f"🧾 Заказ №{order.id}\n"
+            f"💰 Сумма: {order.total_price} сум\n"
+            f"💳 Метод оплаты: {order.payment_method}\n"
+            f"👤 Полное имя покупателя: {order.user.full_name if order.full_name else 'Гость'}"
+            f"📱 Номер телефона покупателя: {order.user.full_name if order.full_name else 'Нет номера'}"
+        )
+        send_telegram_message(message)
+
         return Response({
             'click_trans_id': data['click_trans_id'],
             'merchant_trans_id': data['merchant_trans_id'],
