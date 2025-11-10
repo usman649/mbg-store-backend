@@ -30,6 +30,11 @@ FLAG_TYPE_CHOICES = (
     ('free_ship', 'Бесплатная доставка')
 )
 
+PAYMENT_METHOD_CHOICES = (
+    ('cash', 'Оплата наличными'),
+    ('card', 'Оплата картой'),
+)
+
 
 class Store(SoftDelete):
     legal_name = models.CharField(max_length=100)
@@ -250,6 +255,11 @@ class Order(SoftDelete):
     phone_number = models.CharField(max_length=14, blank=True)
 
     type = models.CharField(max_length=10, choices=ORDER_TYPE_CHOICES, default='D')
+    payment_method = models.CharField(
+        max_length=25,
+        choices=PAYMENT_METHOD_CHOICES,
+        default='card',
+    )
     delivery_address = models.ForeignKey(ShippingAddress, on_delete=models.CASCADE, blank=True, null=True)
     total_price = models.FloatField(default=0)
 
