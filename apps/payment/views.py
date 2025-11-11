@@ -41,6 +41,7 @@ class PaymentView(ViewSet):
             f"💳 Метод оплаты: {order.payment_method}\n"
             f"👤 Полное имя покупателя: {order.user.full_name if order.full_name else 'Гость'}"
             f"📱 Номер телефона покупателя: {order.user.full_name if order.full_name else 'Нет номера'}"
+            f"🔗 <a href='{settings.DOMAIN}admin/store/order/{order.id}/change/'>Открыть в админке</a>"
         )
         send_telegram_message(message)
 
