@@ -37,6 +37,8 @@ from .serializers import (
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, find_nearby_stores, check_product_by_quantity, \
     product_ordering, search_similar_product
+from apps.payment.utils import send_telegram_message
+from django.conf import settings
 
 
 class CategoryViewSet(viewsets.ViewSet):
@@ -638,6 +640,16 @@ class OrderViewSet(ViewSet):
         order.total_price = total_price
         order.sale_price = sale_price
         order.save(update_fields=['total_price', 'sale_price'])
+        message = (
+            f"💸 <b>Новая оплата!</b>\n\n"
+            f"🧾 Заказ №{order.id}\n"
+            f"💰 Сумма: {order.total_price if order.total_price else "0"} сум\n"
+            f"💳 Метод оплаты: {order.payment_method if order.payment_method else "Нет данных"}\n"
+            f"👤 Полное имя покупателя: {order.user.full_name if order.full_name else 'Гость'}"
+            f"📱 Номер телефона покупателя: {order.user.full_name if order.full_name else 'Нет номера'}"
+            f"🔗 <a href='{settings.DOMAIN}admin/store/order/{order.id}/change/'>Открыть в админке</a>"
+        )
+        send_telegram_message(message)
         return Response({'result': serializer.data, 'ok': True, }, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
