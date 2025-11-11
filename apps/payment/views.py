@@ -17,21 +17,6 @@ class PaymentView(ViewSet):
         data = request.data
         validate = validate_data(data)
         print(validate)
-
-        order = Order.objects.filter(id=data['merchant_trans_id']).first()
-        if order:
-            message = (
-                f"💸 <b>Новая оплата!</b>\n\n"
-                f"🧾 Заказ №{order.id}\n"
-                f"💰 Сумма: {order.total_price if order.total_price else "0"} сум\n"
-                f"💳 Метод оплаты: {order.payment_method if order.payment_method else "Нет данных"}\n"
-                f"👤 Полное имя покупателя: {order.user.full_name if order.full_name else 'Гость'}"
-                f"📱 Номер телефона покупателя: {order.user.full_name if order.full_name else 'Нет номера'}"
-                f"🔗 <a href='{settings.DOMAIN}admin/store/order/{order.id}/change/'>Открыть в админке</a>"
-            )
-        else:
-            message = "Нет сообщений"
-        send_telegram_message(message)
         return Response({
             'click_trans_id': data['click_trans_id'],
             'merchant_trans_id': data['merchant_trans_id'],
