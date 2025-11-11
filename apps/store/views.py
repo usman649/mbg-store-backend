@@ -645,7 +645,7 @@ class OrderViewSet(ViewSet):
             f"🧾 Заказ №{order.id}\n"
             f"💰 Сумма: {order.total_price if order.total_price else "0"} сум\n"
             f"💳 Метод оплаты: {order.payment_method if order.payment_method else "Нет данных"}\n"
-            f"👤 Полное имя покупателя: {user.user.full_name if order.user.full_name else 'Гость'}\n"
+            f"👤 Полное имя покупателя: {order.user.full_name if order.user.full_name else 'Гость'}\n"
             f"📱 Номер телефона покупателя: {order.user.phone_number if order.user.phone_number else 'Нет номера'}\n"
             f"🔗 <a href='{settings.DOMAIN}admin/store/order/{order.id}/change/'>Открыть в админке</a>"
         )
