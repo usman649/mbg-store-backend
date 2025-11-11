@@ -1,4 +1,6 @@
 from .exceptions import BadRequestException
+import requests
+from django.conf import settings
 
 
 def validate_data(data):
@@ -100,3 +102,14 @@ def validate_data(data):
     payment.status = 1
     payment.save(update_fields=['complete_id', 'status'])
     return complete.id
+
+
+def send_telegram_message(text: str):
+    token = settings.TELEGRAM_BOT_TOKEN
+    chat_id = settings.TELEGRAM_CHANNEL_ID
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    data = {"chat_id": chat_id, "text": text, "parse_mode": "HTML"}
+    try:
+        requests.post(url, data=data, timeout=5)
+    except requests.exceptions.RequestException as e:
+        print("Telegram send error:", e)
