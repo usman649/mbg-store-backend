@@ -641,7 +641,7 @@ class OrderViewSet(ViewSet):
         order.sale_price = sale_price
         order.save(update_fields=['total_price', 'sale_price'])
         message = (
-            f"💸 <b>Новая оплата!</b>\n\n"
+            f"💸 <b>Новый заказ!</b>\n\n"
             f"🧾 Заказ №{order.id}\n"
             f"💰 Сумма: {order.total_price if order.total_price else "0"} сум\n"
             f"💳 Метод оплаты: {order.payment_method if order.payment_method else "Нет данных"}\n"
