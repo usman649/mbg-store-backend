@@ -13,7 +13,11 @@ class PaymentView(ViewSet):
         responses={200: PrepareSerializer()},
     )
     def prepare(self, request):
+        data = request.data
+        validate = validate_data(data)
+        print(validate)
 
+        order = Order.objects.filter(id=data['merchant_trans_id']).first()
         message = (
             f"💸 <b>Новая оплата!</b>\n\n"
             f"🧾 Заказ №{order.id}\n"
@@ -24,9 +28,6 @@ class PaymentView(ViewSet):
             f"🔗 <a href='{settings.DOMAIN}admin/store/order/{order.id}/change/'>Открыть в админке</a>"
         )
         send_telegram_message(message)
-
-        data = request.data
-        validate = validate_data(data)
         return Response({
             'click_trans_id': data['click_trans_id'],
             'merchant_trans_id': data['merchant_trans_id'],
