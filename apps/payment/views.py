@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
 from .utils import validate_data
 from ..store.models import Order
+from apps.payment.utils import send_telegram_message
 
 
 class PaymentView(ViewSet):
