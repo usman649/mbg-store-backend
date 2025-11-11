@@ -645,8 +645,8 @@ class OrderViewSet(ViewSet):
             f"🧾 Заказ №{order.id}\n"
             f"💰 Сумма: {order.total_price if order.total_price else "0"} сум\n"
             f"💳 Метод оплаты: {order.payment_method if order.payment_method else "Нет данных"}\n"
-            f"👤 Полное имя покупателя: {order.user.full_name if order.full_name else 'Гость'}"
-            f"📱 Номер телефона покупателя: {order.user.full_name if order.full_name else 'Нет номера'}"
+            f"👤 Полное имя покупателя: {order.user.full_name if order.full_name else 'Гость'}\n"
+            f"📱 Номер телефона покупателя: {order.user.full_name if order.full_name else 'Нет номера'}\n"
             f"🔗 <a href='{settings.DOMAIN}admin/store/order/{order.id}/change/'>Открыть в админке</a>"
         )
         send_telegram_message(message)
