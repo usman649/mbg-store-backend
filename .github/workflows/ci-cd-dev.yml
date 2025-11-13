@@ -58,7 +58,6 @@ jobs:
             git clone -b dev https://${{ secrets.GH_TOKEN }}@github.com/OdiljonPy/mbg-store-backend.git
             source /home/ubuntu/dev/virtualenvs/mbgstore/bin/activate
             cp /home/ubuntu/dev/mbg-store-backend-backup/.env /home/ubuntu/dev/mbg-store-backend/
-            mkdir -p /home/ubuntu/dev/mbg-store-backend/media && cp -r /home/ubuntu/dev/mbg-store-backend-backup/media/* /home/ubuntu/dev/mbg-store-backend/media/
             cd /home/ubuntu/dev/mbg-store-backend/
             pip install -r requirements.txt
             python3 manage.py migrate
