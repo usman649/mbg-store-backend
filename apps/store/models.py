@@ -259,6 +259,7 @@ class Order(SoftDelete):
         max_length=25,
         choices=PAYMENT_METHOD_CHOICES,
         default='card',
+        blank=True, null=True
     )
     delivery_address = models.ForeignKey(ShippingAddress, on_delete=models.CASCADE, blank=True, null=True)
     total_price = models.FloatField(default=0)
