@@ -344,7 +344,7 @@ class CreatedOrderSerializer(serializers.Serializer):
     delivery_price = serializers.FloatField(required=False, allow_null=True)
     promocode = serializers.CharField(required=False, allow_blank=True)
     delivery_address = serializers.IntegerField(required=False)
-    payment_method = serializers.ChoiceField(choices=PAYMENT_METHOD_CHOICES)
+    payment_method = serializers.ChoiceField(choices=PAYMENT_METHOD_CHOICES, required=False)
 
 
 class BasicProductSerializer(serializers.ModelSerializer):
