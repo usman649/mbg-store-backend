@@ -251,7 +251,7 @@ class OrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ('id', 'user', 'full_name', 'phone_number', 'type', 'delivery_address',
-                  'total_price', 'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code')
+                  'total_price', 'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code', 'payment_method')
 
 
 class OrderInfoSerializer(serializers.ModelSerializer):
@@ -261,7 +261,7 @@ class OrderInfoSerializer(serializers.ModelSerializer):
         model = Order
         fields = ('id', 'user', 'full_name', 'phone_number', 'type', 'delivery_address',
                   'total_price', 'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code',
-                  'created_at')
+                  'created_at', 'payment_method')
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
