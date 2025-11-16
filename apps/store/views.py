@@ -664,7 +664,7 @@ class OrderViewSet(ViewSet):
         if not order:
             return Response({'result': '', 'error': 'Order not found', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-        if order.status == 0:
+        if order.status == 0 or (order.status == 2 and order.payment_method == 'cash'):
             order.status = 8
             order.save(update_fields=['status'])
             return Response({'result': OrderSerializer(order, context={"request": request}).data, 'ok': True}, status=status.HTTP_200_OK)
