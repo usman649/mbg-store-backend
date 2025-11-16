@@ -60,6 +60,7 @@ jobs:
             cp /home/ubuntu/dev/mbg-store-backend-backup/.env /home/ubuntu/dev/mbg-store-backend/
             cd /home/ubuntu/dev/mbg-store-backend/
             pip install -r requirements.txt
+            python3 manage.py makemigrations
             python3 manage.py migrate
             python3 manage.py collectstatic --noinput
             echo "${{ secrets.PASSWORD }}" | sudo -S systemctl restart mbgstore_dev.service

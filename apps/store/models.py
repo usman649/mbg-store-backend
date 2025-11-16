@@ -270,6 +270,12 @@ class Order(SoftDelete):
     promo_code = models.ForeignKey('PromoCode', on_delete=models.PROTECT, blank=True, null=True)
     status = models.IntegerField(default=0, choices=ORDER_STATUS_CHOICES)
 
+    courier_full_name = models.CharField(max_length=100, blank=True)
+    courier_phone_number = models.CharField(max_length=100, blank=True)
+    courier_transport = models.CharField(max_length=100, blank=True)
+    courier_time = models.CharField(max_length=100, blank=True)
+
+
     def __str__(self):
         return f"{self.id}"
 
