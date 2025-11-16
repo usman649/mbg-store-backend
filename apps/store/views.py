@@ -603,6 +603,9 @@ class OrderViewSet(ViewSet):
             return Response({'result': '', "error": serializer_data.errors, 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
         serializer_data.validated_data['user'] = user.id
+        if serializer_data.validated_data.get('payment_method') == 'cash':
+            serializer_data.validated_data['status'] = 2
+
         promocode = serializer_data.validated_data.get('promocode' or None)
         serializer = OrderSerializer(data=serializer_data.validated_data, context={"request": request})
         if not serializer.is_valid():
