@@ -14,7 +14,7 @@ from .models import (
     PromoCode,
     Category,
     ProductCommentAnswer,
-    BasicProduct
+    BasicProduct, PAYMENT_METHOD_CHOICES
 )
 from .repository.get_comparison_products import get_comparison_products
 from .repository.get_filter_by_order import get_filter_by_order
@@ -340,6 +340,7 @@ class CreatedOrderSerializer(serializers.Serializer):
     delivery_price = serializers.FloatField(required=False, allow_null=True)
     promocode = serializers.CharField(required=False, allow_blank=True)
     delivery_address = serializers.IntegerField(required=False)
+    payment_method = serializers.ChoiceField(choices=PAYMENT_METHOD_CHOICES)
 
 
 class BasicProductSerializer(serializers.ModelSerializer):
