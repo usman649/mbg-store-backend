@@ -656,7 +656,7 @@ class OrderViewSet(ViewSet):
             f"👤 Полное имя покупателя: {order.full_name if order.full_name else 'Гость'}\n"
             f"📱 Номер телефона покупателя: {order.phone_number if order.phone_number else 'Нет номера'}\n"
             f"🔗 <a href='{settings.DOMAIN}admin/store/order/{order.id}/change/'>Открыть в админке</a>\n"
-            f"📍 Локация: {address or 'Адрес не найден'}"
+            f"📍 Локация: {address or 'Адрес не найден'}\n"
             f"📍 Локация на карте: <a href='{location_link}'>Открыть на карте</a>"
         )
         send_telegram_message(message)
