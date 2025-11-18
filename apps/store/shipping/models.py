@@ -4,7 +4,7 @@ from ...abstract.SoftDelete_model import SoftDelete
 
 
 class ShippingAddress(SoftDelete):
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="user_shipping_address")
     address_name = models.CharField(max_length=250)
     address = models.CharField(max_length=250)
     entrance = models.IntegerField(blank=True, null=True)
@@ -15,4 +15,4 @@ class ShippingAddress(SoftDelete):
     main_address = models.BooleanField(default=False)
 
     def __str__(self):
-        return self.address
+        return f"{self.address_name} — {self.address}"
