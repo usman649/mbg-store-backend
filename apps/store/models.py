@@ -75,6 +75,7 @@ class Category(SoftDelete):
     name = models.CharField(max_length=100)
     icon = models.ImageField(upload_to="icon")
     image = models.ImageField(upload_to="image")
+    parent = models.ForeignKey("self", on_delete=models.CASCADE, related_name="subcategories", null=True, blank=True)
 
     is_popular = models.BooleanField(default=False)
 
@@ -141,6 +142,7 @@ class Product(SoftDelete):
     number_of_sales = models.IntegerField(default=0)
     available = models.PositiveIntegerField(default=0)
     discount = models.IntegerField(default=0)
+    calories = models.PositiveIntegerField(default=0)
 
     flag = models.CharField(max_length=10, choices=FLAG_TYPE_CHOICES, null=True, blank=True)
 

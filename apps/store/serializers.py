@@ -26,10 +26,11 @@ from ..authentication.models import User
 
 class CategorySerializer(serializers.ModelSerializer):
     count_product = serializers.SerializerMethodField()
+    subcategories = serializers.SerializerMethodField()
 
     class Meta:
         model = Category
-        fields = ['id', 'name', 'icon', 'image', 'count_product']
+        fields = ['id', 'name', 'icon', 'image', 'count_product','subcategories']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -41,6 +42,10 @@ class CategorySerializer(serializers.ModelSerializer):
 
     def get_count_product(self, instance):
         return instance.products_categories.aggregate(count=Count('id'))['count']
+
+    def get_subcategories(self, obj):
+        serializer = CategorySerializer(obj.subcategories.all(), many=True)
+        return serializer.data
 
 
 class CommentImageSerializer(serializers.ModelSerializer):
