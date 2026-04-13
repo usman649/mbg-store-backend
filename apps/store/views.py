@@ -63,7 +63,7 @@ class CategoryViewSet(viewsets.ViewSet):
         elif category_id:
             categories = Category.objects.filter(parent_id=category_id)
         else:
-            categories = Category.objects.all()[:size]
+            categories = Category.objects.filter(parent__isnull=True)[:size]
         serializer = CategorySerializer(categories, many=True, context={'request': request})
         return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
