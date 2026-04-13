@@ -47,6 +47,8 @@ class CategoryViewSet(viewsets.ViewSet):
         manual_parameters=[
             openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
             openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('category_id', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+
         ],
         responses={200: CategorySerializer(many=True)},
         tags=['Category']
@@ -54,11 +56,14 @@ class CategoryViewSet(viewsets.ViewSet):
     def get_all_categories(self, request):
         query = request.GET.get('q')
         size = request.GET.get('size', None)
+        category_id = request.GET.get('category_id', None)
         size = int(size) if size and size.isdigit() and int(size) > 0 else None
         if query == 'popular':
             categories = Category.objects.filter(is_popular=True)[:size]
+        elif category_id:
+            categories = Category.objects.filter(parent_id=category_id)
         else:
-            categories = Category.objects.all()[:size]
+            categories = Category.objects.filter(parent__isnull=True)[:size]
         serializer = CategorySerializer(categories, many=True, context={'request': request})
         return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 

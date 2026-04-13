@@ -29,7 +29,7 @@ class CategorySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Category
-        fields = ['id', 'name', 'icon', 'image', 'count_product']
+        fields = ['id', 'name', 'icon', 'image', 'count_product','parent']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -41,6 +41,7 @@ class CategorySerializer(serializers.ModelSerializer):
 
     def get_count_product(self, instance):
         return instance.products_categories.aggregate(count=Count('id'))['count']
+
 
 
 class CommentImageSerializer(serializers.ModelSerializer):

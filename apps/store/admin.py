@@ -117,7 +117,7 @@ class OrderItemAdmin(CustomModelAdmin):
 
 @admin.register(Category)
 class CategoryAdmin(CustomModelAdmin):
-    list_display = ('id', 'name', "deleted_at")
+    list_display = ('id', 'name', "deleted_at","parent")
     list_display_links = ('id', 'name')
     search_fields = ('id', 'name')
 
