@@ -26,11 +26,10 @@ from ..authentication.models import User
 
 class CategorySerializer(serializers.ModelSerializer):
     count_product = serializers.SerializerMethodField()
-    subcategories = serializers.IntegerField(source='parent_id', read_only=True)
 
     class Meta:
         model = Category
-        fields = ['id', 'name', 'icon', 'image', 'count_product','subcategories']
+        fields = ['id', 'name', 'icon', 'image', 'count_product','parent']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
