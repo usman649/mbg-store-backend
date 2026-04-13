@@ -26,7 +26,7 @@ from ..authentication.models import User
 
 class CategorySerializer(serializers.ModelSerializer):
     count_product = serializers.SerializerMethodField()
-    subcategories = serializers.SerializerMethodField()
+    subcategories = serializers.IntegerField(source='parent_id', read_only=True)
 
     class Meta:
         model = Category
@@ -43,9 +43,6 @@ class CategorySerializer(serializers.ModelSerializer):
     def get_count_product(self, instance):
         return instance.products_categories.aggregate(count=Count('id'))['count']
 
-    def get_subcategories(self, obj):
-        serializer = CategorySerializer(obj.subcategories.all(), many=True)
-        return serializer.data
 
 
 class CommentImageSerializer(serializers.ModelSerializer):
