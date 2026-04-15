@@ -328,9 +328,9 @@ class PromoCode(SoftDelete):
 
 class ProductSet(SoftDelete):
     store = models.ForeignKey(Store, on_delete=models.CASCADE)
-    name = models.CharField(max_length=100, blank=True, null=True)
-    description = models.TextField(max_length=300, blank=True, null=True)
-    image = models.ImageField(upload_to='product_sets/', blank=True, null=True)
+    name = models.CharField(max_length=100)
+    description = models.TextField(max_length=300)
+    image = models.ImageField(upload_to='product_sets/')
     price = models.FloatField(default=0)
     discount = models.IntegerField(default=0)
     discount_price = models.FloatField(default=0)
