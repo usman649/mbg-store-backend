@@ -49,7 +49,6 @@ urlpatterns = [
     path('api/v1/', include('apps.telegram.urls')),
     path('api/v1/', include('apps.chat.urls')),
     path('api/v1/payment/', include('apps.payment.urls')),
-    path('api/v1/', include('apps.dashboard.urls')),
 
 
     re_path(r'static/(?P<path>.*)$', serve, {'document_root': settings.STATIC_ROOT}),
