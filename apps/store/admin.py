@@ -3,7 +3,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 
 from .models import Store, Product, Order, OrderItem, Category, ProductImage, PromoCode, ProductComment, CommentImage, \
-    BasicProduct, ProductCommentAnswer
+    BasicProduct, ProductCommentAnswer, ProductSet, ProductSetItem
 from ..abstract.DeletedAtFilter_admins import CustomModelAdmin
 
 
@@ -151,3 +151,14 @@ class ProductComment(CustomModelAdmin):
     list_display_links = ('id', 'comment')
     search_fields = ('id', 'comment__name', 'comment__comment')
     list_filter = ('comment__is_active',)
+
+@admin.register(ProductSet)
+class ProductSet(CustomModelAdmin):
+    list_display = ('id', 'name', 'price', 'is_active')
+    search_fields = ('id', 'name')
+
+
+@admin.register(ProductSetItem)
+class ProductSetItem(CustomModelAdmin):
+    list_display = ('id', 'product_set', 'product', 'quantity')
+    search_fields = ('id', 'product_set__name')
