@@ -76,14 +76,9 @@ class CategoryViewSet(viewsets.ViewSet):
         if not category:
             return Response({'error': 'Category not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        breadcrumbs = []
-        current = category
-        while current:
-            breadcrumbs.append(CategorySerializer(current, context={'request': request}).data)
-            current = current.parent
-
-        breadcrumbs.reverse()
-        return Response(breadcrumbs, status=200)
+        breadcrumb = category.get_breadcrumbs()
+        serializer = CategorySerializer(breadcrumb, many=True, context={'request': request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 
