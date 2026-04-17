@@ -98,6 +98,16 @@ class Category(SoftDelete):
             related_objects_to_delete = getattr(self, related_name).filter(deleted_at__isnull=True)
             related_objects_to_delete.update(deleted_at=datetime.now())
 
+    def get_breadcrumbs(self):
+        breadcrumbs = []
+        current = self
+
+        while current:
+            breadcrumbs.append(current)
+            current = current.parent
+
+        return list(reversed(breadcrumbs))
+
 
 class BasicProduct(SoftDelete):
     category = models.ForeignKey(Category, on_delete=models.CASCADE)
