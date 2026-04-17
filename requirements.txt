@@ -9,6 +9,7 @@ django-modeltranslation==0.18.11
 django-storages==1.14.2
 djangorestframework==3.14.0
 djangorestframework-simplejwt==5.3.1
+django-django-filter==24.3
 drf-yasg==1.21.7
 et-xmlfile==1.1.0
 gunicorn==21.2.0

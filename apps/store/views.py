@@ -12,6 +12,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from collections import defaultdict
+
+from .filter import ProductSetFilter
 from .models import Store, Product, OrderItem, Order, CommentImage, Category, BasicProduct, ProductSet, ProductSetItem
 from .repository.get_comments import get_comments
 from .repository.get_discounts import get_discounts
@@ -821,12 +823,19 @@ class AddProduct(ViewSet):
         return Response(data={'result': 'Mahsulotlar muvaffaqiyatli yuklandi'}, status=status.HTTP_200_OK)
 
 
+
 class ProductSetView(ViewSet):
+    filterset_class = ProductSetFilter
+
     @swagger_auto_schema(
         manual_parameters=[
-            openapi.Parameter('page', openapi.IN_QUERY, description='Query string', type=openapi.TYPE_INTEGER),
-            openapi.Parameter('size', openapi.IN_QUERY, description='Query string', type=openapi.TYPE_INTEGER),
-            openapi.Parameter('q', openapi.IN_QUERY, description='Query string', type=openapi.TYPE_STRING),
+            openapi.Parameter('page', openapi.IN_QUERY, description='Page number', type=openapi.TYPE_INTEGER),
+            openapi.Parameter('size', openapi.IN_QUERY, description='Page size', type=openapi.TYPE_INTEGER),
+            openapi.Parameter('search', openapi.IN_QUERY, description='Search by product set name or store brand name', type=openapi.TYPE_STRING),
+            openapi.Parameter('category_id', openapi.IN_QUERY, description='Category filter', type=openapi.TYPE_INTEGER),
+            openapi.Parameter('rating', openapi.IN_QUERY, description="rating filter", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('min_price', openapi.IN_QUERY, description="min price", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('max_price', openapi.IN_QUERY, description="max price", type=openapi.TYPE_INTEGER),
         ],
         responses={200: ProductSetListSerializer(many=True)},
         tags=['Product Set']
@@ -834,18 +843,27 @@ class ProductSetView(ViewSet):
     def list(self, request):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
-        query = request.query_params.get('q', None)
 
         if not str(page).isdigit() or not str(size).isdigit():
-            return Response({'response': '', 'error': 'Parameter error', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-
-        queryset = ProductSet.objects.filter(is_active=True).select_related('store').order_by('-id')
-
-        if query:
-            queryset = queryset.filter(
-                Q(name__icontains=query) | Q(store__brand_name__icontains=query)
+            return Response(
+                {'response': '', 'error': 'Parameter error', 'ok': False},
+                status=status.HTTP_400_BAD_REQUEST
             )
+
+        queryset = ProductSet.objects.filter(
+            is_active=True
+        ).select_related(
+            'store'
+        ).prefetch_related(
+            'product_set__product'
+        ).order_by('-id').distinct()
+
+        filterset = ProductSetFilter(
+            request.GET,
+            queryset=queryset
+        )
+
+        queryset = filterset.qs
 
         paginator = Paginator(queryset, int(size))
         page_obj = paginator.get_page(int(page))
@@ -865,4 +883,7 @@ class ProductSetView(ViewSet):
             'results': serializer.data,
         }
 
-        return Response({'result': product_sets, 'ok': True}, status=status.HTTP_200_OK)
+        return Response(
+            {'result': product_sets, 'ok': True},
+            status=status.HTTP_200_OK
+        )
