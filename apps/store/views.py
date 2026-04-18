@@ -12,7 +12,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from collections import defaultdict
-from .models import Store, Product, OrderItem, Order, CommentImage, Category, BasicProduct
+
+from .filter import ProductSetFilter
+from .models import Store, Product, OrderItem, Order, CommentImage, Category, BasicProduct, ProductSet, ProductSetItem
 from .repository.get_comments import get_comments
 from .repository.get_discounts import get_discounts
 from .repository.get_popular_products import get_popular_products
@@ -32,7 +34,8 @@ from .serializers import (
     OrderDetailSerializer,
     PromoCodeSerializer, StoreRetrieveSerializer,
     ProductMustViewSerializer,
-    OrderInfoSerializer
+    OrderInfoSerializer,
+    ProductSetListSerializer,
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, find_nearby_stores, check_product_by_quantity, \
@@ -832,3 +835,69 @@ class AddProduct(ViewSet):
             return Response(data={'result': '', 'error': 'Product not created', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
 
         return Response(data={'result': 'Mahsulotlar muvaffaqiyatli yuklandi'}, status=status.HTTP_200_OK)
+
+
+
+class ProductSetView(ViewSet):
+    filterset_class = ProductSetFilter
+
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description='Page number', type=openapi.TYPE_INTEGER),
+            openapi.Parameter('size', openapi.IN_QUERY, description='Page size', type=openapi.TYPE_INTEGER),
+            openapi.Parameter('search', openapi.IN_QUERY, description='Search by product set name or store brand name', type=openapi.TYPE_STRING),
+            openapi.Parameter('category_id', openapi.IN_QUERY, description='Category filter', type=openapi.TYPE_INTEGER),
+            openapi.Parameter('rating', openapi.IN_QUERY, description="rating filter", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('min_price', openapi.IN_QUERY, description="min price", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('max_price', openapi.IN_QUERY, description="max price", type=openapi.TYPE_INTEGER),
+        ],
+        responses={200: ProductSetListSerializer(many=True)},
+        tags=['Product Set']
+    )
+    def list(self, request):
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 10)
+
+        if not str(page).isdigit() or not str(size).isdigit():
+            return Response(
+                {'response': '', 'error': 'Parameter error', 'ok': False},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        queryset = ProductSet.objects.filter(
+            is_active=True
+        ).select_related(
+            'store'
+        ).prefetch_related(
+            'product_set__product'
+        ).order_by('-id').distinct()
+
+        filterset = ProductSetFilter(
+            request.GET,
+            queryset=queryset
+        )
+
+        queryset = filterset.qs
+
+        paginator = Paginator(queryset, int(size))
+        page_obj = paginator.get_page(int(page))
+
+        serializer = ProductSetListSerializer(
+            page_obj.object_list,
+            many=True,
+            context={'request': request}
+        )
+
+        product_sets = {
+            'count': paginator.count,
+            'next': page_obj.next_page_number() if page_obj.has_next() else None,
+            'previous': page_obj.previous_page_number() if page_obj.has_previous() else None,
+            'page': int(page),
+            'size': int(size),
+            'results': serializer.data,
+        }
+
+        return Response(
+            {'result': product_sets, 'ok': True},
+            status=status.HTTP_200_OK
+        )

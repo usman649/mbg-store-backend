@@ -346,6 +346,8 @@ class ProductSet(SoftDelete):
     discount = models.IntegerField(default=0)
     discount_price = models.FloatField(default=0)
     is_active = models.BooleanField(default=True)
+    rating = models.FloatField(default=5)
+    rating_count = models.IntegerField(default=1)
 
     def __str__(self):
         return self.name
@@ -358,6 +360,17 @@ class ProductSet(SoftDelete):
         if self.discount > 0:
             self.discount_price = self.price - (self.price * self.discount / 100)
         super().save(*args, **kwargs)
+
+    def deleted(self):
+        super().deleted()
+
+        related_objects = {
+            'orderitem_set': OrderItem,
+        }
+        for related_name, related_model in related_objects.items():
+            related_objects_to_delete = getattr(self, related_name).filter(deleted_at__isnull=True)
+            related_objects_to_delete.update(deleted_at=datetime.now())
+
 
 class ProductSetItem(SoftDelete):
     product_set = models.ForeignKey(ProductSet, on_delete=models.CASCADE, related_name="product_set")
