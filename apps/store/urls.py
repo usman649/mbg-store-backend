@@ -10,6 +10,7 @@ urlpatterns = [
     path('store/<int:pk>/', StoreViewSet.as_view({'get': 'retrieve'})),
     path('store/location/', StoreViewSet.as_view({'get': 'get_stores_nearby'})),
     path('category/', CategoryViewSet.as_view({'get': 'get_all_categories'})),
+    path('category/<int:pk>/breadcrumb/', CategoryViewSet.as_view({'get': 'get_category_breadcrumbs'})),
     path('store/products/', ProductViewSet.as_view({'get': 'list'}), name='product-list'),
     path('store/products/location/', ProductViewSet.as_view({'get': 'get_products_nearby'})),
     path('store/products/discount/', ProductViewSet.as_view({'get': 'get_discount_product'})),

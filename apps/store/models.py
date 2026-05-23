@@ -98,6 +98,16 @@ class Category(SoftDelete):
             related_objects_to_delete = getattr(self, related_name).filter(deleted_at__isnull=True)
             related_objects_to_delete.update(deleted_at=datetime.now())
 
+    def get_breadcrumbs(self):
+        breadcrumbs = []
+        current = self
+
+        while current:
+            breadcrumbs.append(current)
+            current = current.parent
+
+        return list(reversed(breadcrumbs))
+
 
 class BasicProduct(SoftDelete):
     category = models.ForeignKey(Category, on_delete=models.CASCADE)
@@ -325,3 +335,44 @@ class PromoCode(SoftDelete):
     def save(self, *args, **kwargs):
         self.promocode = str(self.promocode).upper()
         super().save(*args, **kwargs)
+
+
+class ProductSet(SoftDelete):
+    store = models.ForeignKey(Store, on_delete=models.CASCADE)
+    name = models.CharField(max_length=100)
+    description = models.TextField(max_length=300)
+    image = models.ImageField(upload_to='product_sets/')
+    price = models.FloatField(default=0)
+    discount = models.IntegerField(default=0)
+    discount_price = models.FloatField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = "Product Set"
+        verbose_name_plural = "Product Sets"
+
+    def save(self, *args, **kwargs):
+        if self.discount > 0:
+            self.discount_price = self.price - (self.price * self.discount / 100)
+        super().save(*args, **kwargs)
+
+class ProductSetItem(SoftDelete):
+    product_set = models.ForeignKey(ProductSet, on_delete=models.CASCADE, related_name="product_set")
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="product_set_items")
+    quantity = models.IntegerField(default=1)
+    def __str__(self):
+        return f"{self.product_set.name} - {self.product.name}"
+
+    class Meta:
+        verbose_name = "Product Set Item"
+        verbose_name_plural = "Product Set Items"
+        unique_together = (('product_set', 'product'),)
+
+    def clean(self):
+        super().clean()
+        if self.product.store_id != self.product_set.store_id:
+            raise ValidationError("Bu product shu storega tegishli bolishi kerak")
+

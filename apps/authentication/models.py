@@ -4,6 +4,8 @@ from datetime import datetime
 from django.db import models
 from .utils import validate_uz_number
 from ..abstract.SoftDelete_model import SoftDelete
+from django.utils.translation import gettext_lazy as _
+
 
 GENDER_CHOICES = (
     ('M', 'Male'),
@@ -12,11 +14,18 @@ GENDER_CHOICES = (
 
 
 class User(SoftDelete):
+    class UserRoles(models.TextChoices):
+        SUPERADMIN = "superadmin", _("Superadmin")
+        SELLER = "seller", _("SELLER")
+        USER = "user", _("USER")
+
     phone_number = models.CharField(max_length=14, validators=[validate_uz_number])
     full_name = models.CharField(max_length=100, blank=True)
     gender = models.CharField(max_length=1, choices=GENDER_CHOICES, blank=True)
     birth_date = models.DateField(null=True, blank=True)
-
+    role = models.CharField(
+        max_length=50, choices=UserRoles.choices, default=UserRoles.USER
+    )
     password = models.CharField(max_length=150)
 
     featured_products = models.ManyToManyField('store.Product', related_name='featured', blank=True, default=None)

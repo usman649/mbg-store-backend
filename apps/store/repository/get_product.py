@@ -13,7 +13,7 @@ SORT_MAP = {
 
 
 def get_product(context, sort=None, filters=None, page=1, page_size=10, product_name=None):
-    order_by = SORT_MAP.get(sort, '-number_of_sales')
+    order_by = SORT_MAP.get(sort, 'name')
     if filters is None:
         products_query = Product.objects.filter(is_active=True, product__is_verified=True)
     elif type(filters) is dict and product_name is not None:
