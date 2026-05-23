@@ -125,6 +125,7 @@ class BasicProduct(SoftDelete):
     class Meta:
         verbose_name = "BasicProduct"
         verbose_name_plural = "BasicProducts"
+        ordering = ['name']
 
     def deleted(self):
         super().deleted()
@@ -184,6 +185,7 @@ class Product(SoftDelete):
     class Meta:
         verbose_name = "Product"
         verbose_name_plural = "Products"
+        ordering = ['product__name']
         ordering = ["name"]
 
     def deleted(self):
