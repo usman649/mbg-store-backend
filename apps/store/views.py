@@ -67,6 +67,20 @@ class CategoryViewSet(viewsets.ViewSet):
         serializer = CategorySerializer(categories, many=True, context={'request': request})
         return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        responses={200: CategorySerializer},
+        tags=['Category']
+    )
+    def get_category_breadcrumbs(self, request, pk):
+        category = Category.objects.filter(id=pk).first()
+        if not category:
+            return Response({'error': 'Category not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        breadcrumb = category.get_breadcrumbs()
+        serializer = CategorySerializer(breadcrumb, many=True, context={'request': request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
 
 class StoreViewSet(ViewSet):
     @swagger_auto_schema(

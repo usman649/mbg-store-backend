@@ -179,7 +179,7 @@ class ProductSerializer(serializers.ModelSerializer):
         model = Product
         fields = ['id', 'name', 'amount_type', 'price', 'discount_price', 'flag', 'discount', 'description',
                   'available', 'number_of_sales', 'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup',
-                  'store', 'images']
+                  'store', 'images','calories']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
