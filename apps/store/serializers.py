@@ -14,7 +14,10 @@ from .models import (
     PromoCode,
     Category,
     ProductCommentAnswer,
-    BasicProduct, PAYMENT_METHOD_CHOICES
+    BasicProduct,
+    PAYMENT_METHOD_CHOICES,
+    ProductSet,
+    ProductSetItem,
 )
 from .repository.get_comparison_products import get_comparison_products
 from .repository.get_filter_by_order import get_filter_by_order
@@ -361,3 +364,42 @@ class CreateProductSerializer(serializers.ModelSerializer):
             'store', 'category', 'product', 'amount_type', 'name', 'name_uz', 'name_ru', 'price', 'entry_price',
             'discount_price', 'number_of_sales', 'available', 'discount', 'description', 'barcode',
         )
+
+
+class ProductSetItemListSerializer(serializers.ModelSerializer):
+    product = ProductSerializer(read_only=True)
+
+    class Meta:
+        model = ProductSetItem
+        fields = ('id', 'product', 'quantity')
+
+
+class ProductSetListSerializer(serializers.ModelSerializer):
+    items = serializers.SerializerMethodField()
+    store = GetStoreSerializer(read_only=True)
+
+    class Meta:
+        model = ProductSet
+        fields = (
+            'id',
+            'store',
+            'name',
+            'description',
+            'image',
+            'price',
+            'discount',
+            'discount_price',
+            'is_active',
+            'items',
+        )
+
+    def get_items(self, obj):
+        queryset = ProductSetItem.objects.filter(product_set=obj).select_related(
+            'product',
+            'product__store',
+            'product__product',
+        )
+        return ProductSetItemListSerializer(queryset, many=True, context=self.context).data
+
+
+
